@@ -1,0 +1,40 @@
+{
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "clean": "node scripts/clean.mjs",
+    "build": "tsc -b tsconfig.build.json && bun run build",
+    "circular": "madge --extensions ts --circular --no-color --no-spinner packages/*/src",
+    "lint": "eslint \"**/{src,test,examples,scripts,dtslint}/**/*.{ts,mjs}\"",
+    "lint-fix": "bun lint --fix",
+    "test": "vitest",
+    "coverage": "vitest --coverage",
+    "check": "tsc -b tsconfig.json",
+    "packages": "bun --filter !*sample*",
+    "indexgen": "bun packages exec build-utils prepare-v2",
+    "docgen": "bun packages exec docgen && bun docgen-cp",
+    "docgen-cp": "node scripts/docs-cp.js"
+  },
+  "devDependencies": {
+    "@babel/cli": "^7.28.6",
+    "@babel/core": "^7.28.6",
+    "@babel/plugin-transform-export-namespace-from": "^7.27.1",
+    "@babel/plugin-transform-modules-commonjs": "^7.28.6",
+    "@changesets/changelog-github": "^0.5.2",
+    "@changesets/cli": "^2.29.8",
+    "@effect/build-utils": "^0.8.9",
+    "@effect/docgen": "^0.5.2",
+    "@effect/language-service": "^0.72.0",
+    "@effect/vitest": "^0.27.0",
+    "@vitest/coverage-v8": "^4.0.18",
+    "babel-plugin-annotate-pure-calls": "^0.5.0",
+    "fast-check": "^4.5.3",
+    "glob": "^13.0.0",
+    "madge": "^8.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  }
+}
