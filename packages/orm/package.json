@@ -14,6 +14,21 @@
     "url": "https://github.com/kriegcloud/effect-orm.git",
     "directory": "packages/orm"
   },
+  "peerDependencies": {
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:",
+    "@effect/sql": "catalog:",
+    "@effect/experimental": "catalog:"
+  },
+  "devDependencies": {
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:",
+    "@effect/sql": "catalog:",
+    "@effect/experimental": "catalog:",
+    "@effect/sql-pg": "catalog:",
+    "@types/node": "catalog:",
+    "mutative": "catalog:"
+  },
   "scripts": {
     "codegen": "build-utils prepare-v2",
     "build": "build-utils build",
