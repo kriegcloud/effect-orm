@@ -39,6 +39,7 @@ Update the tables below after moving.
 
 | Spec |
 |------|
+| [effect-orm](./pending/effect-orm/) -- Multi-dialect ORM extending @effect/sql/Model with Drizzle table derivation |
 
 ## Completed Specs
 
