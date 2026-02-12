@@ -26,7 +26,7 @@ import { resolveWorkspaceDirs } from "./Workspaces.js";
  *
  * const program = Effect.gen(function* () {
  *   const map = yield* mapWorkspaceToPackageJsonPath
- *   const path = HashMap.get(map, "@beep/schema")
+ *   const path = HashMap.get(map, "@beep/common-schema")
  *   // => Some("/absolute/path/to/packages/common/schema/package.json")
  * })
  * ```
@@ -45,10 +45,12 @@ export const mapWorkspaceToPackageJsonPath = Effect.gen(function* () {
     const basePackageJsonPath = path_.join(dir, "package.json");
     const baseExists = yield* fs.exists(basePackageJsonPath);
     if (!baseExists) {
-      return yield* new NoSuchFileError({
-        path: basePackageJsonPath,
-        message: "[mapWorkspaceToPackageJsonPath] Invalid file path",
-      });
+      return yield* Effect.fail(
+        new NoSuchFileError({
+          path: basePackageJsonPath,
+          message: "[mapWorkspaceToPackageJsonPath] Invalid file path",
+        })
+      );
     }
     packageJsonMap = HashMap.set(packageJsonMap, workspace, basePackageJsonPath);
   }

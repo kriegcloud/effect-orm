@@ -2,12 +2,10 @@
  * @since 0.1.0
  */
 
-import { thunk, thunkZero } from "@beep/utils/thunk";
 import * as A from "effect/Array";
 import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
-import * as P from "effect/Predicate";
 import * as Str from "effect/String";
 
 interface SqidsOptions {
@@ -618,9 +616,9 @@ export const defaultOptions = {
 };
 
 // Pure helper functions
-const toChars = (s: string): ReadonlyArray<string> => Str.split(s, Str.empty);
+const toChars = (s: string): ReadonlyArray<string> => s.split("");
 
-const fromChars = (chars: ReadonlyArray<string>): string => chars.join(Str.empty);
+const fromChars = (chars: ReadonlyArray<string>): string => chars.join("");
 
 const charAtUnsafe = (s: string, index: number): string => s.charAt(index);
 
@@ -660,13 +658,13 @@ const toId = (num: number, alphabet: string): string => {
     const newAcc = pipe(
       A.get(chars, result % len),
       O.map((c) => A.prepend(acc, c)),
-      O.getOrElse(thunk(acc))
+      O.getOrElse(() => acc)
     );
     const nextResult = Math.floor(result / len);
     return nextResult > 0 ? buildId(nextResult, newAcc) : newAcc;
   };
 
-  return pipe(buildId(num, A.empty()), fromChars);
+  return pipe(buildId(num, []), fromChars);
 };
 
 const toNumber = (id: string, alphabet: string): number => {
@@ -697,7 +695,7 @@ const filterBlocklist = (
   );
 
 const isBlockedId = (id: string, blocklist: HashSet.HashSet<string>): boolean => {
-  const lowercaseId = Str.toLowerCase(id);
+  const lowercaseId = id.toLowerCase();
   const idLen = lowercaseId.length;
 
   return pipe(
@@ -705,15 +703,15 @@ const isBlockedId = (id: string, blocklist: HashSet.HashSet<string>): boolean =>
     HashSet.some((word) => {
       if (word.length > idLen) return false;
 
-      if (idLen <= 3 || Str.length(word) <= 3) {
+      if (idLen <= 3 || word.length <= 3) {
         return lowercaseId === word;
       }
 
       if (/\d/.test(word)) {
-        return Str.startsWith(word)(lowercaseId) || Str.endsWith(word)(lowercaseId);
+        return lowercaseId.startsWith(word) || lowercaseId.endsWith(word);
       }
 
-      return Str.includes(word)(lowercaseId);
+      return lowercaseId.includes(word);
     })
   );
 };
@@ -749,7 +747,7 @@ const createState = (options?: SqidsOptions): SqidsState => {
     throw new Error("Alphabet must contain unique characters");
   }
 
-  if (!P.isNumber(minLength) || minLength < 0 || minLength > MIN_LENGTH_LIMIT) {
+  if (typeof minLength !== "number" || minLength < 0 || minLength > MIN_LENGTH_LIMIT) {
     throw new Error(`Minimum length has to be between 0 and ${MIN_LENGTH_LIMIT}`);
   }
 
@@ -780,7 +778,7 @@ const encodeNumbersWithState = (state: SqidsState, numbers: ReadonlyArray<number
   const prefix = charAtUnsafe(rotated, 0);
   let alphabet = reverseString(rotated);
 
-  const parts = A.make(prefix);
+  const parts: string[] = [prefix];
 
   for (let i = 0; i < numbers.length; i++) {
     const num = numbers[i]!;
@@ -792,7 +790,7 @@ const encodeNumbersWithState = (state: SqidsState, numbers: ReadonlyArray<number
     }
   }
 
-  let id = A.join(Str.empty)(parts);
+  let id = parts.join("");
 
   if (state.minLength > id.length) {
     id += charAtUnsafe(alphabet, 0);
@@ -812,7 +810,7 @@ const encodeNumbersWithState = (state: SqidsState, numbers: ReadonlyArray<number
 
 const decodeWithState = (state: SqidsState, id: string): ReadonlyArray<number> => {
   if (Str.isEmpty(id)) {
-    return A.empty();
+    return [];
   }
 
   const alphabetChars = HashSet.fromIterable(toChars(state.alphabet));
@@ -824,23 +822,23 @@ const decodeWithState = (state: SqidsState, id: string): ReadonlyArray<number> =
   );
 
   if (!allCharsValid) {
-    return A.empty();
+    return [];
   }
 
   const prefix = charAtUnsafe(id, 0);
-  const offset = Str.indexOf(prefix)(state.alphabet).pipe(O.getOrElse(thunkZero));
+  const offset = state.alphabet.indexOf(prefix);
   let alphabet = pipe(rotateAlphabet(state.alphabet, offset), reverseString);
 
   let slicedId = sliceString(id, 1);
-  const result = A.empty<number>();
+  const result: number[] = [];
 
   while (slicedId.length > 0) {
     const separator = charAtUnsafe(alphabet, 0);
     const chunks = Str.split(separator)(slicedId);
 
     if (chunks.length > 0) {
-      const firstChunk = chunks[0];
-      if (P.isNotNullable(firstChunk) && firstChunk === Str.empty) {
+      const firstChunk = chunks[0]!;
+      if (firstChunk === "") {
         return result;
       }
 
@@ -851,7 +849,7 @@ const decodeWithState = (state: SqidsState, id: string): ReadonlyArray<number> =
       }
     }
 
-    slicedId = pipe(chunks, A.drop(1), A.join(separator));
+    slicedId = pipe(chunks.slice(1), A.join(separator));
   }
 
   return result;
@@ -888,7 +886,7 @@ export default class Sqids {
    */
   encode(numbers: ReadonlyArray<number>): string {
     if (A.isEmptyReadonlyArray(numbers)) {
-      return Str.empty;
+      return "";
     }
 
     const allInRange = pipe(

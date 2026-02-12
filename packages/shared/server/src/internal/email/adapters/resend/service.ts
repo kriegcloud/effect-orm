@@ -1,4 +1,3 @@
-import { $SharedServerId } from "@beep/identity/packages";
 import { render } from "@react-email/render";
 import { type Layer, pipe } from "effect";
 import * as Config from "effect/Config";
@@ -8,10 +7,7 @@ import type React from "react";
 import { type CreateEmailOptions, type CreateEmailRequestOptions, type CreateEmailResponse, Resend } from "resend";
 import { EmailTemplateRenderError, ResendError } from "./errors";
 
-const $I = $SharedServerId.create("internal/email/adapters/resend/service");
-
 type RenderEmail = (
-  // biome-ignore lint/suspicious/noExplicitAny: React type requires any for JSXElementConstructor
   element: React.ReactElement<unknown, string | React.JSXElementConstructor<any>>
 ) => Effect.Effect<string, EmailTemplateRenderError, never>;
 
@@ -67,7 +63,7 @@ const serviceEffect: ResendServiceEffect = Effect.gen(function* () {
   };
 }).pipe(Effect.catchTag("ConfigError", Effect.die));
 
-export class ResendService extends Effect.Service<ResendService>()($I`ResendService`, {
+export class ResendService extends Effect.Service<ResendService>()("ResendService", {
   accessors: true,
   dependencies: [],
   effect: serviceEffect,

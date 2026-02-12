@@ -18,9 +18,8 @@ import {
 import type * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 
-effect(
-  "getNameInitials handles whitespace, nullish, and empty names",
-  Effect.fn(function* () {
+effect("getNameInitials handles whitespace, nullish, and empty names", () =>
+  Effect.gen(function* () {
     expect(getNameInitials(" Ada   Lovelace ")).toBe("AL");
     expect(getNameInitials("single")).toBe("S");
     expect(getNameInitials("")).toBe("?");
@@ -29,9 +28,8 @@ effect(
   })
 );
 
-effect(
-  "normalizeString and kebabCase produce predictable search-friendly strings",
-  Effect.fn(function* () {
+effect("normalizeString and kebabCase produce predictable search-friendly strings", () =>
+  Effect.gen(function* () {
     const normalized = normalizeString("Café GrößE");
     const kebab = kebabCase("PrimaryButton  label");
 
@@ -40,17 +38,15 @@ effect(
   })
 );
 
-effect(
-  "stripMessageFormatting removes markdown tokens",
-  Effect.fn(function* () {
+effect("stripMessageFormatting removes markdown tokens", () =>
+  Effect.gen(function* () {
     const cleaned = stripMessageFormatting("*Hello*\\n\\nWorld");
     expect(cleaned).toBe("Hello World");
   })
 );
 
-effect(
-  "interpolateTemplate resolves nested values and leaves missing placeholders intact",
-  Effect.fn(function* () {
+effect("interpolateTemplate resolves nested values and leaves missing placeholders intact", () =>
+  Effect.gen(function* () {
     const template = "Hello {{ user.name }}, item: {{items.[0].product}} {{missing.value}}";
     const output = interpolateTemplate(template, { user: { name: "Ari" }, items: [{ product: "Widget" }] });
 
@@ -58,9 +54,8 @@ effect(
   })
 );
 
-effect(
-  "getNestedValue supports array notation and returns undefined for missing paths",
-  Effect.fn(function* () {
+effect("getNestedValue supports array notation and returns undefined for missing paths", () =>
+  Effect.gen(function* () {
     const payload = { list: [{ items: ["x", "y"] }] };
     const value = getNestedValue(payload, "list.[0].items.[1]");
     const missing = getNestedValue(payload, "list.[2].items.[0]");
@@ -70,9 +65,8 @@ effect(
   })
 );
 
-effect(
-  "applyPrefix/suffix and mapping helpers preserve literal combinations",
-  Effect.fn(function* () {
+effect("applyPrefix/suffix and mapping helpers preserve literal combinations", () =>
+  Effect.gen(function* () {
     const addId = applySuffix("Id");
     const addPrefix = applyPrefix("beep.");
 
@@ -95,17 +89,15 @@ effect(
   })
 );
 
-effect(
-  "strLiteralFromNum formats numeric literals as strings",
-  Effect.fn(function* () {
+effect("strLiteralFromNum formats numeric literals as strings", () =>
+  Effect.gen(function* () {
     const literal = strLiteralFromNum(42);
     expect(literal).toBe("42");
   })
 );
 
-effect(
-  "formatLabel handles spaced, underscored, and camel case identifiers",
-  Effect.fn(function* () {
+effect("formatLabel handles spaced, underscored, and camel case identifiers", () =>
+  Effect.gen(function* () {
     const spaced = formatLabel("already spaced");
     const underscored = formatLabel("user_profile_id");
     const camel = formatLabel("phoneNumber2");
@@ -118,16 +110,14 @@ effect(
   })
 );
 
-effect(
-  "mapApplySuffix rejects empty literal arrays",
-  Effect.fn(function* () {
+effect("mapApplySuffix rejects empty literal arrays", () =>
+  Effect.gen(function* () {
     expect(() => mapApplySuffix("Id")([] as unknown as A.NonEmptyReadonlyArray<string>)).toThrow(TypeError);
   })
 );
 
-effect(
-  "singularize handles consonant-o plurals gracefully",
-  Effect.fn(function* () {
+effect("singularize handles consonant-o plurals gracefully", () =>
+  Effect.gen(function* () {
     expect(singularize("heroes")).toBe("hero");
   })
 );

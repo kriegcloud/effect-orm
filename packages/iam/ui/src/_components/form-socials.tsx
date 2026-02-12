@@ -1,4 +1,4 @@
-import { Iconify } from "@beep/ui/atoms/index";
+import { Iconify } from "@beep/ui/atoms";
 import type { BoxProps } from "@mui/material/Box";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";

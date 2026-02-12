@@ -2,7 +2,7 @@
 
 ## Purpose & Scope
 - Pure, deterministic runtime helpers shared across slices (string normalization, record transforms, guards, factories).
-- NEVER introduce I/O, platform APIs, or side-effectful behavior; these utilities MUST run identically in Node, Bun, or the browser.
+- Never introduce I/O, platform APIs, or side-effectful behavior; these utilities must run identically in Node, Bun, or the browser.
 - Complements `@beep/types` (compile-time) and `@beep/invariant` (assertions) by providing Effect-friendly building blocks.
 
 ## Module Map (see `src/`)
@@ -26,26 +26,19 @@
 - `format-time.ts` — time formatting helpers (e.g., `fToNow`).
 - `getters/` — safe property accessors (`getAt`) returning fallback values.
 - `guards/` — type-narrowing predicates (`isUnsafeProperty`, `isNonEmptyRecord`).
-- `lazy.ts` — lazy value and schema initialization helpers.
-- `md5/` — MD5 hashing utilities for file integrity (parallel processing support).
 - `merge-defined.ts` — merge utilities that skip undefined values.
 - `mut.utils.ts` — mutation escape hatches kept pure via `mutative`.
 - `noOps.ts` — canonical `noOp`, `nullOp`, `nullOpE` helpers required across the repo.
-- `nullable.ts` — nullable type utilities and guards.
 - `object/path.ts` — nested object path utilities (`getPath`).
 - `random-hex-string.ts` — random hex string generation.
 - `remove-accents/` — diacritic removal utilities.
-- `shallow.ts` — shallow equality comparison for arrays, objects, and values.
 - `sqids.ts` — Sqids encoder/decoder utilities.
-- `stringify.ts` — safe JSON stringification helpers.
 - `struct/` — struct merge and field extraction utilities.
 - `sync.utils.ts` — sync status types for adapter patterns.
-- `tag.ts` — dual-signature type guards for tagged unions (`tagPropIs`).
 - `thunk.ts` — thunk utilities for lazy evaluation.
 - `timing/` — debounce and throttle helpers.
 - `topo-sort/` — topological sort implementation.
 - `transformations/` — higher-level transforms (`enumFromStringArray`, `valuesFromEnum`).
-- `url.ts` — URL parsing and validation utilities.
 
 ## Usage Snapshots
 - `packages/common/schema/src/primitives/locales/currency-code-value.ts` uses `RecordUtils.recordKeys` to derive literal unions from currency maps.
@@ -54,8 +47,8 @@
 - String utilities like `StrUtils.normalizeString` and `StrUtils.getNameInitials` are used across UI components for consistent text handling.
 
 ## Authoring Guardrails
-- Pure functions only; NEVER use clocks, randomness, global state, or environment checks.
-- ALWAYS namespace Effect imports (`import * as A from "effect/Array"`, etc.) and route every collection/string operation through those utilities—native `.map`, `.split`, etc. are BANNED.
+- Pure functions only; avoid clocks, randomness, global state, or environment checks.
+- Namespace all Effect imports (`import * as A from "effect/Array"`, etc.) and route every collection/string operation through those utilities—native `.map`, `.split`, etc. are banned.
 - Keep helpers domain-neutral; if logic references business concepts (IAM, files, etc.) it belongs in the owning slice.
 - Prefer returning `Option`/`Either` (via Effect helpers) to throwing; reserve `@beep/invariant` for true programming errors and mirror existing patterns (e.g., `enumFromStringArray`).
 - Reuse `noOp`/`nullOp`/`nullOpE` instead of ad-hoc placeholders.

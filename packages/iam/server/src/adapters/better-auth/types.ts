@@ -1,6 +1,4 @@
-import type { makeAuth } from "./Options";
+import type * as Effect from "effect/Effect";
+import type { AuthEffect } from "./Options";
 
-/**
- * The return type of the `makeAuth` function.
- */
-export type Auth = ReturnType<typeof makeAuth>;
+export type Auth = Effect.Effect.Success<typeof AuthEffect>;

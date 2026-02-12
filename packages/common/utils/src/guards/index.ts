@@ -1,5 +1,3 @@
-export * from "./isDiscriminatedWith.guard";
-
 /**
  * Collects guard implementations (record safety, unsafe property detection)
  * for namespaced docs and runtime imports.
@@ -29,8 +27,8 @@ export * from "./isDiscriminatedWith.guard";
  * @category Documentation
  * @since 0.1.0
  */
-
 export * from "@beep/utils/guards/isNonEmptyRecord.guard";
+
 /**
  * Re-exports the unsafe property guard.
  *
@@ -44,4 +42,3 @@ export * from "@beep/utils/guards/isNonEmptyRecord.guard";
  * @since 0.1.0
  */
 export * from "@beep/utils/guards/isUnsafeProperty.guard";
-export * from "./hasProperties.guard";

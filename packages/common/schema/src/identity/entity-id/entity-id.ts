@@ -1,314 +1,216 @@
 import { invariant } from "@beep/invariant";
 import type { DefaultAnnotations } from "@beep/schema/core";
 import { mergeSchemaAnnotations } from "@beep/schema/core/annotations/built-in-annotations";
-import { variance } from "@beep/schema/core/variance";
-import * as StringLiteralKit from "@beep/schema/derived/kits/string-literal-kit";
-import { SnakeTag } from "@beep/schema/primitives/string/string";
-import { exact } from "@beep/utils/struct";
-import * as M from "@effect/sql/Model";
 import type { $Type, HasDefault, HasRuntimeDefault, IsPrimaryKey, NotNull } from "drizzle-orm";
 import * as pg from "drizzle-orm/pg-core";
 import * as A from "effect/Array";
 import type * as B from "effect/Brand";
-import type * as FC from "effect/FastCheck";
+import type * as FastCheck from "effect/FastCheck";
 import * as F from "effect/Function";
 import * as S from "effect/Schema";
 import { TypeId } from "effect/Schema";
 import type * as AST from "effect/SchemaAST";
 import * as Str from "effect/String";
-import * as LinkedAction from "./linked-action";
+import { variance } from "../../core/variance";
+import { SnakeTag } from "../../primitives/string/string";
 import { UUIDLiteralEncoded } from "./uuid";
 
-export type AppendType<Template extends string, Next> = Next extends AST.LiteralValue
-  ? `${Template}${Next}`
-  : Next extends S.Schema<infer A extends AST.LiteralValue, infer _I, infer _R>
-    ? `${Template}${A}`
-    : never;
-
-export interface AnyEntityId {
-  readonly [TypeId]: typeof variance;
-  readonly create: PublicIdCreate<string>;
-  readonly tableName: SnakeTag.Literal<string>;
-  readonly brand: string;
-  readonly is: (
-    u: unknown,
-    overrideOptions?: AST.ParseOptions | number
-  ) => u is S.Schema.Type<EntityId.PublicIdSchema<string>>;
-  readonly publicId: () => EntityId.PublicIdColumn<string>;
-  readonly privateId: () => EntityId.PrivateIdColumn<string>;
-  readonly privateSchema: EntityId.PrivateIdSchema<string>;
-  readonly modelRowIdSchema: EntityId.ModelRowIdSchema<string>;
-  readonly modelIdSchema: EntityId.ModelIdSchema<string>;
-  readonly make: (id: string, options?: undefined | AST.ParseOptions) => S.Schema.Type<EntityId.PublicIdSchema<string>>;
-  readonly linkedActions: () => EntityId.LinkedActions<string, A.NonEmptyReadonlyArray<string>>;
-}
-
 export declare namespace EntityId {
-  export type Type<TableName extends string> =
-    `${AppendType<"", SnakeTag.Literal<TableName>>}__${string}-${string}-${string}-${string}-${string}`;
-  export type PublicIdSchema<TableName extends string> = S.TemplateLiteral<Type<TableName>>;
-
-  export type PrivateIdType<Brand extends string> = B.Branded<number, Brand>;
-  export type PrivateIdSchema<Brand extends string> = S.brand<S.refine<number, typeof S.NonNegative>, Brand>;
-
-  export type PublicIdColumn<TableName extends string> = HasRuntimeDefault<
-    HasDefault<$Type<NotNull<pg.PgTextBuilderInitial<"id", [string, ...string[]]>>, EntityId.Type<TableName>>>
+  export type SchemaType<TableName extends string> =
+    S.TemplateLiteral<`${SnakeTag.Literal<TableName>}__${string}-${string}-${string}-${string}-${string}`>;
+  export type PublicId<TableName extends string> = HasRuntimeDefault<
+    HasDefault<
+      $Type<
+        NotNull<pg.PgTextBuilderInitial<"id", [string, ...string[]]>>,
+        `${SnakeTag.Literal<TableName>}__${string}-${string}-${string}-${string}-${string}`
+      >
+    >
   >;
-  export type PrivateIdColumn<Brand extends string> = $Type<
+  export type PrivateId<Brand extends string> = $Type<
     IsPrimaryKey<NotNull<NotNull<pg.PgSerialBuilderInitial<"_row_id">>>>,
     B.Branded<number, Brand>
   >;
-  export type ModelRowIdSchema<Brand extends string> = M.Generated<
-    S.brand<S.refine<number, typeof S.NonNegative>, Brand>
-  >;
-  export type ModelIdSchema<TableName extends string> = S.optionalWith<
-    EntityId.PublicIdSchema<TableName>,
-    {
-      default: () => `${SnakeTag.Literal<TableName>}__${string}-${string}-${string}-${string}-${string}`;
-    }
-  >;
-  export type LinkedActions<
-    TableName extends string,
-    LinkedActions extends A.NonEmptyReadonlyArray<string>,
-  > = StringLiteralKit.ILiteralKit<
-    readonly [
-      `${Lowercase<SnakeTag.Literal<TableName>>}:${Lowercase<[...LinkedActions][number]>}`,
-      ...`${Lowercase<SnakeTag.Literal<TableName>>}:${Lowercase<[...LinkedActions][number]>}`[],
-    ],
-    undefined
-  >;
-}
-
-export interface EntityId<
-  TableName extends string,
-  Brand extends string,
-  LinkedActions extends A.NonEmptyReadonlyArray<string>,
-> extends S.AnnotableClass<
-    EntityId<TableName, Brand, LinkedActions>,
-    S.Schema.Type<EntityId.PublicIdSchema<TableName>>,
-    S.Schema.Type<EntityId.PublicIdSchema<TableName>>
-  > {
-  readonly [TypeId]: typeof variance;
-  readonly create: PublicIdCreate<TableName>;
-  readonly tableName: SnakeTag.Literal<TableName>;
-  readonly brand: Brand;
-  readonly is: (
-    u: unknown,
-    overrideOptions?: AST.ParseOptions | number
-  ) => u is S.Schema.Type<EntityId.PublicIdSchema<TableName>>;
-  readonly publicId: () => EntityId.PublicIdColumn<TableName>;
-  readonly privateId: () => EntityId.PrivateIdColumn<Brand>;
-  readonly privateSchema: EntityId.PrivateIdSchema<Brand>;
-  readonly modelRowIdSchema: EntityId.ModelRowIdSchema<Brand>;
-  readonly modelIdSchema: EntityId.ModelIdSchema<TableName>;
-  readonly make: (
-    id: string,
-    options?: undefined | AST.ParseOptions
-  ) => S.Schema.Type<EntityId.PublicIdSchema<TableName>>;
-  readonly linkedActions: () => EntityId.LinkedActions<TableName, LinkedActions>;
-}
-
-export const makeBaseSchemas = <const TableName extends string, const Brand extends string>(
-  tableName: SnakeTag.Literal<TableName>,
-  brand: Brand
-): {
-  readonly publicSchema: EntityId.PublicIdSchema<TableName>;
-  readonly privateSchema: EntityId.PrivateIdSchema<Brand>;
-} => {
-  const publicSchema = S.TemplateLiteral(tableName, "__", UUIDLiteralEncoded);
-  const privateSchema = S.NonNegativeInt.pipe(S.brand(brand));
-
-  return {
-    publicSchema,
-    privateSchema,
+  export type Config<Brand extends string, TableName extends string> = {
+    readonly tableName: SnakeTag.Literal<TableName>;
+    readonly brand: Brand;
+    readonly annotations?: undefined | Omit<DefaultAnnotations<Type<TableName>>, "title" | "identifier">;
   };
+
+  export type DataTypeSchema<TableName extends string> =
+    S.TemplateLiteral<`${SnakeTag.Literal<TableName>}__${string}-${string}-${string}-${string}-${string}`>;
+
+  /**
+   * The runtime data type - just the template literal string.
+   * This is what Schema.Type resolves to.
+   */
+  export type Type<TableName extends string> = S.Schema.Type<DataTypeSchema<TableName>>;
+
+  /**
+   * Schema class instance with static properties for entity ID utilities.
+   *
+   * The Type parameter in AnnotableClass is ONLY the runtime data type (template literal string).
+   * Static properties/methods are declared on the interface itself, NOT on the Type parameter.
+   */
+  export interface SchemaInstance<TableName extends string, Brand extends string>
+    extends S.AnnotableClass<
+      SchemaInstance<TableName, Brand>,
+      Type<TableName>, // ← ONLY the template literal string, not the class properties
+      Type<TableName>, // I (Encoded) - same as Type for this schema
+      never // R (Context) - no context requirements
+    > {
+    readonly [TypeId]: typeof variance;
+    readonly create: () => Type<TableName>;
+    readonly tableName: SnakeTag.Literal<TableName>;
+    readonly brand: Brand;
+    readonly is: (u: unknown) => u is Type<TableName>;
+    readonly publicId: () => PublicId<TableName>;
+    readonly privateId: () => PrivateId<Brand>;
+    readonly privateIdColumnNameSql: "_row_id";
+    readonly privateIdColumnName: "_rowId";
+    readonly publicIdColumnNameSql: "id";
+    readonly publicIdColumnName: "id";
+    readonly privateSchema: S.brand<S.refine<number, typeof S.NonNegative>, Brand>;
+    readonly modelIdSchema: S.optionalWith<
+      DataTypeSchema<TableName>,
+      {
+        exact: true;
+        default: () => Type<TableName>;
+      }
+    >;
+    readonly modelRowIdSchema: S.brand<S.refine<number, typeof S.NonNegative>, Brand>;
+    readonly make: (input: string) => Type<TableName>;
+    readonly makePrivateId: (input: number) => B.Branded<number, Brand>;
+  }
+}
+
+const makeIdentifier = (brand: string) => (Str.endsWith("Id")(brand) ? brand : Str.concat("Id")(brand));
+
+const makeTitle = <const TableName extends string>(tableName: SnakeTag.Literal<TableName>) =>
+  F.pipe(tableName, Str.split("_"), A.map(Str.capitalize), A.join(" "), Str.concat(" Id"));
+
+const makeDescription = <const TableName extends string>(tableName: SnakeTag.Literal<TableName>) =>
+  F.pipe(Str.concat(tableName)("Entity identifier for "), Str.concat(" records."));
+
+const makeFormat = <const TableName extends string>(tableName: SnakeTag.Literal<TableName>) =>
+  F.pipe(tableName, Str.concat("__${string}-${string}-${string}-${string}-${string}"));
+
+const makeCreateFn =
+  <const TableName extends string>(tableName: SnakeTag.Literal<TableName>) =>
+  () =>
+    F.pipe(tableName, Str.concat("__"), Str.concat(UUIDLiteralEncoded.create()));
+
+const getDefaultEntityIdAST = <Config extends EntityId.Config<string, string>>(config: Config) => {
+  return S.TemplateLiteral(config.tableName, "__", UUIDLiteralEncoded).ast;
 };
 
-export type PublicIdCreate<TableName extends string> = () => S.Schema.Type<EntityId.PublicIdSchema<TableName>>;
-
-export const makeAnnotations = <const TableName extends string, const Brand extends string>(
-  tableName: SnakeTag.Literal<TableName>,
-  brand: Brand,
-  create: PublicIdCreate<TableName>
-): S.Annotations.Schema<EntityId.Type<TableName>> => {
-  const identifier = Str.endsWith("Id")(brand) ? brand : Str.concat("Id")(brand);
-  const title = F.pipe(tableName, Str.split("_"), A.map(Str.capitalize), A.join(" "), Str.concat(" Id"));
-  const description = `The public unique identifier for the ${tableName}`;
-  const jsonSchemaFormat = Str.concat("__${string}-${string}-${string}-${string}-${string}")(tableName);
-  const arbitrary = () => (fc: typeof FC) => fc.constantFrom(null).map(() => create());
-  const pretty = () => (value: string) => `${brand}(${value})`;
-
+export function makeEntityIdSchemaInstance<const TableName extends string, const Brand extends string>(
+  config: {
+    tableName: SnakeTag.Literal<TableName>;
+    brand: Brand;
+    annotations?: undefined | Omit<DefaultAnnotations<EntityId.Type<TableName>>, "title" | "identifier">;
+  },
+  ast?: AST.AST | undefined
+): EntityId.SchemaInstance<TableName, Brand> {
+  const identifier = makeIdentifier(config.brand);
+  const title = makeTitle(config.tableName);
+  const description = makeDescription(config.tableName);
   const jsonSchema = {
     type: "string",
-    format: jsonSchemaFormat,
+    format: makeFormat(config.tableName),
   };
+  const create = makeCreateFn(config.tableName);
+  const arbitrary = () => (fc: typeof FastCheck) => fc.constantFrom(null).map(() => create());
+  const pretty = () => (value: string) => `${config.brand}(${value})`;
+  // Create the schema - TypeScript infers this with AppendType wrappers, but we know it resolves to our Type
+  const schema = S.TemplateLiteral(
+    config.tableName,
+    "__",
+    UUIDLiteralEncoded
+  ) as unknown as EntityId.DataTypeSchema<TableName>;
+  const schemaAST = ast ?? getDefaultEntityIdAST(config);
+  invariant(S.is(SnakeTag)(config.tableName), "TableName must be a lowercase snake case string", {
+    file: "@beep/schema/identity/entity-id/entity-id.ts",
+    line: 188,
+    args: [config.tableName],
+  });
 
-  return {
+  const defaultAST = mergeSchemaAnnotations(schemaAST, {
     identifier,
     title,
     description,
+    jsonSchema,
     arbitrary,
     pretty,
-    jsonSchema,
-  };
-};
+  });
+  const privateSchema = S.NonNegativeInt.pipe(S.brand(config.brand));
+  const modelRowIdSchema = privateSchema;
 
-export type EntityIdColumns<TableName extends string, Brand extends string> = {
-  readonly publicId: EntityId.PublicIdColumn<TableName>;
-  readonly privateId: EntityId.PrivateIdColumn<Brand>;
-};
-
-export const makeColumns = <const TableName extends string, const Brand extends string>(
-  create: PublicIdCreate<TableName>,
-  _brand: Brand
-): EntityIdColumns<TableName, Brand> => {
   const publicId = pg
     .text("id")
     .notNull()
     .unique()
     .$type<EntityId.Type<TableName>>()
     .$defaultFn(() => create());
+
   const privateId = pg.serial("_row_id").notNull().primaryKey().$type<B.Branded<number, Brand>>();
 
-  return {
-    publicId,
-    privateId,
-  };
-};
+  // Wrap S.is to match the simpler signature expected by the interface
+  const schemaIs = S.is(schema);
+  const isGuard = (u: unknown): u is EntityId.Type<TableName> => schemaIs(u);
 
-export const tableNameIsSnakeCase = <const TableName extends string>(tableName: SnakeTag.Literal<TableName>) => {
-  invariant(S.is(SnakeTag)(tableName), "TableName must be a lowercase snake case string", {
-    file: "@beep/schema/identity/entity-id/entity-id.ts",
-    line: 128,
-    args: [tableName],
-  });
-};
-
-export function makeEntityIdSchema<
-  const TableName extends string,
-  const Brand extends string,
-  const LinkedActions extends A.NonEmptyReadonlyArray<string>,
->(
-  tableName: SnakeTag.Literal<TableName>,
-  brand: Brand,
-  actions: LinkedActions,
-  annotations?: S.Annotations.Schema<EntityId.Type<TableName>>,
-  ast?: AST.AST | undefined
-): EntityId<TableName, Brand, LinkedActions> {
-  tableNameIsSnakeCase(tableName);
-
-  const create = () => `${tableName}__${UUIDLiteralEncoded.create()}` as const;
-
-  const defaultAnnotations = makeAnnotations(tableName, brand, create);
-
-  const identifier = defaultAnnotations.identifier;
-  const title = defaultAnnotations.title;
-  const description = annotations?.description ?? defaultAnnotations.description;
-  const arbitrary = annotations?.arbitrary ?? defaultAnnotations.arbitrary;
-  const pretty = annotations?.pretty ?? defaultAnnotations.pretty;
-  const jsonSchema = annotations?.jsonSchema ?? defaultAnnotations.jsonSchema;
-
-  const { publicSchema, privateSchema } = makeBaseSchemas(tableName, brand);
-
-  const schemaAST = ast ?? publicSchema.ast;
-
-  const defaultAST = mergeSchemaAnnotations(schemaAST, defaultAnnotations);
-
-  const columns = makeColumns(create, brand);
-
-  class BaseClass extends S.make<S.Schema.Type<EntityId.PublicIdSchema<TableName>>>(defaultAST) {
-    static override annotations(annotations: S.Annotations.Schema<S.Schema.Type<EntityId.PublicIdSchema<TableName>>>) {
-      const mergedAnnotations = exact({
-        identifier: annotations.identifier ?? identifier,
-        title: annotations.title ?? title,
-        description: annotations.description ?? description,
-        arbitrary: annotations.arbitrary ?? arbitrary,
-        pretty: annotations.pretty ?? pretty,
-        jsonSchema: annotations.jsonSchema ?? jsonSchema,
-      });
-
-      return makeEntityIdSchema(
-        tableName,
-        brand,
-        actions,
-        mergedAnnotations,
-        mergeSchemaAnnotations(defaultAST, mergedAnnotations)
-      );
+  return class EntityIdClass extends S.make<EntityId.Type<TableName>>(defaultAST) {
+    static override annotations(
+      annotations: S.Annotations.Schema<EntityId.Type<TableName>>
+    ): EntityId.SchemaInstance<TableName, Brand> {
+      return makeEntityIdSchemaInstance(config, mergeSchemaAnnotations(defaultAST, annotations));
     }
 
     override [TypeId] = variance;
     static override [TypeId] = variance;
     static readonly create = create;
-    static readonly getSliceName = () => F.pipe(tableName, Str.split("_"), A.head);
-    static readonly tableName = tableName;
-    static readonly brand = brand;
-    static readonly is = S.is(publicSchema);
-    static readonly publicId = (): EntityId.PublicIdColumn<TableName> => columns.publicId;
-    static readonly privateId = (): EntityId.PrivateIdColumn<Brand> => columns.privateId;
+    static readonly tableName = config.tableName;
+    static readonly brand = config.brand;
+    static readonly is = isGuard;
+    static readonly publicId = () => publicId;
+    static readonly privateId = () => privateId;
     static readonly privateSchema = privateSchema;
-    static readonly make = (id: string, options?: undefined | AST.ParseOptions) =>
-      options ? S.decodeUnknownSync(publicSchema, options)(id) : S.decodeUnknownSync(publicSchema)(id);
-
-    static readonly modelIdSchema = S.optionalWith(publicSchema, {
+    static readonly privateIdColumnNameSql = "_row_id" as const;
+    static readonly privateIdColumnName = "_rowId" as const;
+    static readonly publicIdColumnNameSql = "id" as const;
+    static readonly publicIdColumnName = "id" as const;
+    static readonly modelIdSchema = S.optionalWith(schema, {
+      exact: true,
       default: () => create(),
     });
-    static readonly modelRowIdSchema = M.Generated(
-      privateSchema.annotations({
-        description: `The internal primary key for the ${tableName}`,
-      })
-    );
-    static readonly makePrivateId = (input: number): B.Branded<number, Brand> => {
-      invariant(S.is(privateSchema)(input), `Invalid private id for ${tableName}: ${input}`, {
+    static readonly modelRowIdSchema = modelRowIdSchema;
+    static readonly make = (input: string) => {
+      invariant(S.is(schema)(input), `Invalid id for ${config.tableName}: ${input}`, {
+        file: "@beep/schema/identity/entity-id/entity-id.ts",
+        line: 231,
+        args: [input],
+      });
+      return input;
+    };
+    static readonly makePrivateId = (input: number) => {
+      invariant(S.is(privateSchema)(input), `Invalid private id for ${config.tableName}: ${input}`, {
         file: "@beep/schema/identity/entity-id/entity-id.ts",
         line: 239,
         args: [input],
       });
       return input;
     };
-    static readonly linkedActions = (): EntityId.LinkedActions<TableName, LinkedActions> => {
-      const appliedActions = LinkedAction.applyActions(tableName)(...actions);
-      return StringLiteralKit.StringLiteralKit(...appliedActions);
-    };
-  }
-
-  return BaseClass;
+  };
 }
 
-// export const COMMON_ACTIONS = [
-//   "create",
-//   "read",
-//   "update",
-//   "delete",
-//   "manage"
-// ] as const;
-
-export const make = <
-  const TableName extends string,
-  const Brand extends string,
-  const LinkedActions extends A.NonEmptyReadonlyArray<string>,
->(
+export const make = <const TableName extends string, const Brand extends string>(
   tableName: SnakeTag.Literal<TableName>,
-  opts: {
+  {
+    annotations,
+    brand,
+  }: {
     readonly brand: Brand;
-    readonly annotations?: Omit<DefaultAnnotations<EntityId.Type<TableName>>, "title" | "identifier">;
-    readonly actions: LinkedActions;
+    readonly annotations?: undefined | Omit<DefaultAnnotations<EntityId.Type<TableName>>, "title" | "identifier">;
   }
-): EntityId<TableName, Brand, LinkedActions> => {
-  return makeEntityIdSchema(tableName, opts.brand, opts.actions, opts.annotations);
-};
-
-export const builder = <const SliceName extends string>(sliceName: SnakeTag.Literal<SliceName>) => {
-  return <
-    const TableName extends string,
-    const Brand extends string,
-    const LinkedActions extends A.NonEmptyReadonlyArray<string>,
-  >(
-    tableName: SnakeTag.Literal<TableName>,
-    opts: {
-      readonly brand: Brand;
-      readonly actions: LinkedActions;
-      readonly annotations?: Omit<DefaultAnnotations<EntityId.Type<TableName>>, "title" | "identifier">;
-    }
-  ): EntityId<`${SliceName}_${TableName}`, Brand, LinkedActions> =>
-    make<`${SliceName}_${TableName}`, Brand, LinkedActions>(`${sliceName}_${tableName}` as const, opts);
+): EntityId.SchemaInstance<TableName, Brand> => {
+  return makeEntityIdSchemaInstance({ tableName, brand, annotations });
 };

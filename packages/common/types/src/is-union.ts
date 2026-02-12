@@ -1,5 +1,5 @@
 import type { IsNever } from "./is-never";
-import type * as UnsafeTypes from "./unsafe.types";
+
 /**
 Returns a boolean for whether the given type is a union.
 
@@ -22,7 +22,7 @@ The actual implementation of `IsUnion`.
 type InternalIsUnion<T, U = T> = (
   IsNever<T> extends true
     ? false
-    : T extends UnsafeTypes.UnsafeAny
+    : T extends any
       ? [U] extends [T]
         ? false
         : true

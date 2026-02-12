@@ -3,7 +3,7 @@
 ## Purpose & Fit
 - Provides the shared logging, telemetry, and error-tagging toolkit that every slice relies on for observability.
 - Exposes entry points tuned for server (`@beep/errors/server`) and browser/runtime-safe (`@beep/errors/client`) contexts while sharing the core helpers under `@beep/errors/shared`.
-- Hosts the canonical error namespace (`BeepError.*`) used by higher-level domains (for example `packages/iam/client/src/errors.ts`).
+- Hosts the canonical error namespace (`BeepError.*`) used by higher-level domains (for example `packages/iam/domain/src/IamError.ts`).
 - Bridges repo-wide env settings (`APP_LOG_FORMAT`, `APP_LOG_LEVEL`) with the Effect logger stack so runtimes can switch between JSON, logfmt, and pretty output.
 
 ## Surface Map
@@ -16,10 +16,10 @@
 | `test/utils/*` | Coverage for env parsing, accumulate aggregation, heading formatting, pretty cause rendering | Use as references when extending behavior. |
 
 ## Usage Snapshots
-- `apps/<next-app>/src/features/upload/UploadFileService.ts` – aggregates file processing via `accumulateEffectsAndReport(...)`.
-- `apps/<next-app>/src/features/upload/observability.ts` – composes `withLogContext`, `withRootSpan`, and `withSpanAndMetrics` to instrument the upload pipeline.
-- `packages/runtime/server/src/Logger.layer.ts` – configures environment-driven logging for the server runtime.
-- `packages/iam/client/src/errors.ts:51` – uses `BeepError.UnknownError` for IAM-specific error hierarchies.
+- `apps/web/src/features/upload/UploadFileService.ts:46` – aggregates file processing via `accumulateEffectsAndReport(...)`.
+- `apps/web/src/features/upload/observability.ts:43` – composes `withLogContext`, `withRootSpan`, and `withSpanAndMetrics` to instrument the upload pipeline.
+- `packages/runtime/server/src/Logging.ts:10` – swaps in `makePrettyConsoleLoggerLayer()` for dev-friendly logging.
+- `packages/iam/domain/src/IamError.ts:1` – aliases `BeepError.UnknownError` for domain-specific error hierarchies.
 - `documentation/PRODUCTION_CHECKLIST.md:69` – documents operational expectations for `makeEnvLoggerLayerFromEnv`, `withEnvLogging`, and `accumulateEffectsAndReport`.
 
 ## Tooling Commands
@@ -31,12 +31,12 @@
 - Local tests leverage `bun test`; you can target a file via `bun run --filter @beep/errors test -- --filter=heading` (delegates to Bun's `--filter` flag).
 
 ## Authoring Guardrails
-- **IMPORTANT: Effect-first imports**: ALWAYS namespace Effect modules (`import * as Effect from "effect/Effect"`, `import * as A from "effect/Array"`, `import * as Str from "effect/String"`, etc.). NEVER fall back to native `Array` / `String` helpers in new code paths.
-- **Client vs Server split**: Any helper that touches Node globals (FS, OS, process) or colorized output MUST live behind `@beep/errors/server`. Shared and client entry points MUST remain side-effect free and bundle-safe.
+- **Effect-first imports**: always namespace Effect modules (`import * as Effect from "effect/Effect"`, `import * as A from "effect/Array"`, `import * as Str from "effect/String"`, etc.). Never fall back to native `Array` / `String` helpers in new code paths.
+- **Client vs Server split**: Any helper that touches Node globals (FS, OS, process) or colorized output must live behind `@beep/errors/server`. Shared and client entry points must remain side-effect free and bundle-safe.
 - **Environment defaults**: `withEnvLogging` reads `APP_LOG_FORMAT` / `APP_LOG_LEVEL` (falling back to pretty+All outside prod). If you introduce new env toggles, keep the shared parser in `shared.ts` so both runtime surfaces stay in sync and log a deprecation warning when touching legacy `NEXT_PUBLIC_*` keys.
 - **Metrics wiring**: `withSpanAndMetrics` expects Effect Metric counters/histograms. Pass counters that are already registered with the service’s Layer to avoid duplicate instrumentation.
-- **Cause rendering**: `formatCauseHeading` reads source files to render code frames. ALWAYS guard any new IO so it respects `PrettyLoggerConfig.includeCausePretty` and remains optional for high-volume warning paths.
-- **Accumulation**: `accumulateEffects` partitions successes/errors without logging. Only the `*AndReport` variants perform side effects—use them deliberately in orchestration layers, NEVER in core business logic.
+- **Cause rendering**: `formatCauseHeading` reads source files to render code frames. Guard any new IO so it respects `PrettyLoggerConfig.includeCausePretty` and remains optional for high-volume warning paths.
+- **Accumulation**: `accumulateEffects` partitions successes/errors without logging. Only the `*AndReport` variants perform side effects—use them deliberately in orchestration layers, not core business logic.
 
 ## Quick Recipes
 ```ts
@@ -128,5 +128,5 @@ export class BillingDeniedError extends S.TaggedError<BillingDeniedError>()(
 - [ ] Extend or add tests under `packages/common/errors/test/utils` for any new logging or accumulation behavior.
 - [ ] Update usage snapshots within this guide when introducing new canonical entry points.
 - [ ] Re-run `bunx turbo run lint --filter=@beep/errors` and `bunx turbo run test --filter=@beep/errors`; note results in handoff.
-- [ ] If introducing additional env knobs, document them in `documentation/PRODUCTION_CHECKLIST.md` and mirror warnings for deprecated variables.
+- [ ] If introducing additional env knobs, document them in `docs/PRODUCTION_CHECKLIST.md` and mirror warnings for deprecated variables.
 - [ ] When adding new TaggedErrors, annotate them with `HttpApiSchema.annotations({ status })` and link to caller workflows (e.g., IAM or Files slices).

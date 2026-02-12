@@ -14,13 +14,9 @@
  * @category Documentation
  * @since 0.1.0
  */
-
-import { thunkFalse } from "@beep/utils/thunk";
 import * as A from "effect/Array";
 import * as F from "effect/Function";
 import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
 type Stack = WeakMap<object, object>;
@@ -31,7 +27,7 @@ const hasOwnProperty = Object.prototype.hasOwnProperty;
 const sameValueZero = (a: unknown, b: unknown) => a === b || (a !== a && b !== b);
 
 const isObjectLike = (value: unknown): value is object =>
-  P.isNotNull(value) && (P.isObject(value) || P.isFunction(value));
+  value !== null && (typeof value === "object" || typeof value === "function");
 
 const equalArrays = (
   array: ReadonlyArray<unknown>,
@@ -95,7 +91,7 @@ const equalPlainObjects = (
       O.filter((key) => hasOwnProperty.call(other, key)),
       O.filter((key) => equal(value[key], other[key], stack)),
       O.match({
-        onNone: thunkFalse,
+        onNone: () => false,
         onSome: () => compareKeys(index + 1),
       })
     );
@@ -161,11 +157,7 @@ const equalByTag = (
       return allMatch;
     }
     default:
-      if (
-        Str.startsWith("[object Uint")(tag) ||
-        Str.startsWith("[object Int")(tag) ||
-        Str.startsWith("[object Float")(tag)
-      ) {
+      if (tag.startsWith("[object Uint") || tag.startsWith("[object Int") || tag.startsWith("[object Float")) {
         const typedA = value as ArrayLike<number>;
         const typedB = other as ArrayLike<number>;
         return equalArrayBuffer(typedA, typedB, stack, equal);

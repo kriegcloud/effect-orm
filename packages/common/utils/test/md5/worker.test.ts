@@ -12,7 +12,6 @@
 import { describe, expect, live, test } from "@beep/testkit";
 import { appendByteArray, finalize, Md5ComputationError, makeState } from "@beep/utils/md5/md5";
 import { HashRequest, WorkerRequestSchema } from "@beep/utils/md5/worker";
-import { thunkZero } from "@beep/utils/thunk";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as F from "effect/Function";
@@ -30,7 +29,13 @@ const stringToUint8Array = (str: string): Uint8Array => {
 
   const charCodes = F.pipe(
     A.range(0, length - 1),
-    A.map((i) => F.pipe(str, Str.charCodeAt(i), O.getOrElse(thunkZero)))
+    A.map((i) =>
+      F.pipe(
+        str,
+        Str.charCodeAt(i),
+        O.getOrElse(() => 0)
+      )
+    )
   );
 
   F.pipe(
@@ -48,21 +53,24 @@ const stringToUint8Array = (str: string): Uint8Array => {
  * from a Uint8Array buffer. This mirrors what the worker does without
  * requiring browser APIs (FileReaderSync, Worker, etc.).
  */
-const simulateWorkerHash = Effect.fn(function* (buffer: Uint8Array) {
-  const state = makeState();
-  const withBytes = F.pipe(state, appendByteArray(buffer));
-  const result = yield* F.pipe(withBytes, finalize(false));
+const simulateWorkerHash = (buffer: Uint8Array): Effect.Effect<string, Md5ComputationError> =>
+  Effect.gen(function* () {
+    const state = makeState();
+    const withBytes = F.pipe(state, appendByteArray(buffer));
+    const result = yield* F.pipe(withBytes, finalize(false));
 
-  if (typeof result === "string") {
-    return result;
-  }
+    if (typeof result === "string") {
+      return result;
+    }
 
-  // This should not happen when raw=false
-  return yield* new Md5ComputationError({
-    message: "Expected string result from MD5 finalize",
-    cause: result,
+    // This should not happen when raw=false
+    return yield* Effect.fail(
+      new Md5ComputationError({
+        message: "Expected string result from MD5 finalize",
+        cause: result,
+      })
+    );
   });
-});
 
 describe("Worker schemas", () => {
   describe("HashRequest schema", () => {
@@ -91,9 +99,8 @@ describe("Worker schemas", () => {
       expect(request.chunkSize).toBeUndefined();
     });
 
-    live(
-      "decodes HashRequest from encoded form",
-      Effect.fn(function* () {
+    live("decodes HashRequest from encoded form", () =>
+      Effect.gen(function* () {
         const buffer = stringToUint8Array("hello");
         const request = new HashRequest({
           buffer,
@@ -115,9 +122,8 @@ describe("Worker schemas", () => {
   });
 
   describe("WorkerRequestSchema union", () => {
-    live(
-      "validates HashRequest as part of the union",
-      Effect.fn(function* () {
+    live("validates HashRequest as part of the union", () =>
+      Effect.gen(function* () {
         const buffer = stringToUint8Array("test");
         const request = new HashRequest({
           buffer,
@@ -133,9 +139,8 @@ describe("Worker schemas", () => {
 });
 
 describe("Worker handler logic simulation", () => {
-  live(
-    "produces correct hash for 'hello'",
-    Effect.fn(function* () {
+  live("produces correct hash for 'hello'", () =>
+    Effect.gen(function* () {
       const buffer = stringToUint8Array("hello");
       const hash = yield* simulateWorkerHash(buffer);
 
@@ -143,9 +148,8 @@ describe("Worker handler logic simulation", () => {
     })
   );
 
-  live(
-    "produces correct hash for empty input",
-    Effect.fn(function* () {
+  live("produces correct hash for empty input", () =>
+    Effect.gen(function* () {
       const buffer = new Uint8Array(0);
       const hash = yield* simulateWorkerHash(buffer);
 
@@ -154,9 +158,8 @@ describe("Worker handler logic simulation", () => {
     })
   );
 
-  live(
-    "produces correct hash for 'The quick brown fox jumps over the lazy dog'",
-    Effect.fn(function* () {
+  live("produces correct hash for 'The quick brown fox jumps over the lazy dog'", () =>
+    Effect.gen(function* () {
       const buffer = stringToUint8Array("The quick brown fox jumps over the lazy dog");
       const hash = yield* simulateWorkerHash(buffer);
 
@@ -164,9 +167,8 @@ describe("Worker handler logic simulation", () => {
     })
   );
 
-  live(
-    "produces correct hash for 64-byte boundary input",
-    Effect.fn(function* () {
+  live("produces correct hash for 64-byte boundary input", () =>
+    Effect.gen(function* () {
       // 64 bytes = exactly one MD5 block
       const str = "5d41402abc4b2a76b9719d911017c5925d41402abc4b2a76b9719d911017c592";
       const buffer = stringToUint8Array(str);
@@ -176,9 +178,8 @@ describe("Worker handler logic simulation", () => {
     })
   );
 
-  live(
-    "produces correct hash for 128-byte input (two blocks)",
-    Effect.fn(function* () {
+  live("produces correct hash for 128-byte input (two blocks)", () =>
+    Effect.gen(function* () {
       const str =
         "5d41402abc4b2a76b9719d911017c5925d41402abc4b2a76b9719d911017c5925d41402abc4b2a76b9719d911017c5925d41402abc4b2a76b9719d911017c592";
       const buffer = stringToUint8Array(str);
@@ -188,9 +189,8 @@ describe("Worker handler logic simulation", () => {
     })
   );
 
-  live(
-    "produces correct hash for large input (160 bytes)",
-    Effect.fn(function* () {
+  live("produces correct hash for large input (160 bytes)", () =>
+    Effect.gen(function* () {
       const str =
         "5d41402abc4b2a76b9719d911017c5925d41402abc4b2a76b9719d911017c5925d41402abc4b2a765d41402abc4b2a76b9719d911017c5925d41402abc4b2a76b9719d911017c5925d41402abc4b2a76";
       const buffer = stringToUint8Array(str);
@@ -202,9 +202,8 @@ describe("Worker handler logic simulation", () => {
 });
 
 describe("HashRequest round-trip with worker handler simulation", () => {
-  live(
-    "creates request and simulates worker processing",
-    Effect.fn(function* () {
+  live("creates request and simulates worker processing", () =>
+    Effect.gen(function* () {
       const inputStr = "hello";
       const buffer = stringToUint8Array(inputStr);
 
@@ -222,9 +221,8 @@ describe("HashRequest round-trip with worker handler simulation", () => {
     })
   );
 
-  live(
-    "handles chunked processing simulation",
-    Effect.fn(function* () {
+  live("handles chunked processing simulation", () =>
+    Effect.gen(function* () {
       // Simulate chunked processing - the worker receives the full buffer
       // but processes it in chunks (this is what hashBlobSync does internally)
       const inputStr = "The quick brown fox jumps over the lazy dog";

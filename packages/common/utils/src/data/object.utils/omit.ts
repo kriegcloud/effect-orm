@@ -13,9 +13,6 @@
  */
 import * as A from "effect/Array";
 import { pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as R from "effect/Record";
-import * as Struct from "effect/Struct";
 
 /**
  * Creates an object composed of properties from the source object excluding
@@ -31,12 +28,12 @@ import * as Struct from "effect/Struct";
  * @category Data
  * @since 0.1.0
  */
-export function omit<T extends object, K extends keyof T & string>(obj: T, ...keys: readonly K[]): Omit<T, K> {
-  const keysSet = HashSet.make(...keys);
+export function omit<T extends object, K extends keyof T>(obj: T, ...keys: readonly K[]): Omit<T, K> {
+  const keysSet = new Set<PropertyKey>(keys);
 
   return pipe(
-    Struct.entries(obj as Record<string, unknown>),
-    A.filter(([key]) => !HashSet.has(key)(keysSet)),
-    R.fromEntries
+    Object.entries(obj),
+    A.filter(([key]) => !keysSet.has(key)),
+    Object.fromEntries
   ) as Omit<T, K>;
 }

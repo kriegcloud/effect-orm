@@ -18,9 +18,7 @@ export * from "./dates/month";
  * @category Primitives/Temporal
  * @since 0.1.0
  */
-export * as Timestamp from "./dates/timestamp";
-export * as LocalDate from "./LocalDate.ts";
-export * from "./timezones.ts";
+export * from "./dates/timestamp";
 /**
  * Year schemas for calendar years.
  *

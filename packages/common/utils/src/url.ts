@@ -7,7 +7,6 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { thunk } from "./thunk";
 
 const $I = $UtilsId.create("@beep/utils/url");
 
@@ -117,8 +116,8 @@ export const sanitizeUrl = (url: string): string | null => {
   const urlObject = F.pipe(
     absoluteUrlOpt,
     O.match({
-      onNone: thunk(new URL(url, PLACEHOLDER_BASE_URL)),
-      onSome: thunk(new URL(url)),
+      onNone: () => new URL(url, PLACEHOLDER_BASE_URL),
+      onSome: () => new URL(url),
     })
   );
 
@@ -137,7 +136,7 @@ export const sanitizeUrl = (url: string): string | null => {
         // Domain-only URLs always have their pathname set to "/"
         const origin = O.isSome(absoluteUrlOpt) ? urlObject.origin : Str.empty;
         const pathname = O.isSome(trailingSlashOpt) ? "/" : Str.empty;
-        return `${origin}${pathname}${urlObject.search}${urlObject.hash}`;
+        return origin + pathname + urlObject.search + urlObject.hash;
       }
     ),
     Match.orElse(({ absoluteUrlOpt, urlObject, trailingSlashOpt }) => {
@@ -149,15 +148,20 @@ export const sanitizeUrl = (url: string): string | null => {
       }).pipe(
         Match.when(
           ({ hasTrailingSlash, endsWithSlash }) => hasTrailingSlash && !endsWithSlash,
-          thunk(`${urlObject.pathname}/`)
+          () => `${urlObject.pathname}/`
         ),
-        Match.orElse(thunk(urlObject.pathname))
+        Match.orElse(() => urlObject.pathname)
       );
-      return `${origin}${pathname}${urlObject.search}${urlObject.hash}`;
+      return origin + pathname + urlObject.search + urlObject.hash;
     })
   );
 
-  return F.pipe(sanitizedUrl, Match.value, Match.when(Str.isEmpty, F.constNull), Match.orElse(thunk(sanitizedUrl)));
+  return F.pipe(
+    sanitizedUrl,
+    Match.value,
+    Match.when(Str.isEmpty, F.constNull),
+    Match.orElse(() => sanitizedUrl)
+  );
 };
 
 /**
@@ -187,10 +191,10 @@ export const generateUrl = (
     urlObject.hash = `#${hash}`;
   }
 
-  return O.isSome(absoluteOpt) ? urlObject.href : F.pipe(urlObject.href, Str.replace(PLACEHOLDER_BASE_URL, Str.empty));
+  return O.isSome(absoluteOpt) ? urlObject.href : F.pipe(urlObject.href, Str.replace(PLACEHOLDER_BASE_URL, ""));
 };
 
 /**
  * Check if a string is a valid URL.
  */
-export const isUrl = (str: string): boolean => F.pipe(O.liftThrowable(thunk(new URL(str)))(), O.isSome);
+export const isUrl = (str: string): boolean => F.pipe(O.liftThrowable(() => new URL(str))(), O.isSome);

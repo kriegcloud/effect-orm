@@ -26,12 +26,12 @@
 - `packages/common/utils/src/data/struct.utils.ts` uses invariant for runtime struct validation.
 
 ## Authoring Guardrails
-- ALWAYS namespace Effect imports (`import * as Str from "effect/String"`, `import * as O from "effect/Option"`, etc.); NEVER reintroduce native string/array helpers.
-- Keep `CallMetadata` schema-aligned: ALWAYS pass `{ file, line, args }` with values you could expose to logs.
+- Namespace all Effect imports (`import * as Str from "effect/String"`, `import * as O from "effect/Option"`, etc.); do not reintroduce native string/array helpers.
+- Keep `CallMetadata` schema-aligned: always pass `{ file, line, args }` with values you could expose to logs.
 - Messages should be actionable. Use lazy `() => "BUG: ..."` when the message needs formatting, and avoid heavy computations on the fast path.
-- Any new helpers MUST be attached via augmentation on the exported `invariant` function (follow existing typings).
-- NEVER add logging, metrics, or transport logic here—those belong in runtime layers.
-- Tests MUST assert against `InvariantViolation` instances, NEVER raw message strings (stable fields: `file`, `line`, `args`).
+- Any new helpers must be attached via augmentation on the exported `invariant` function (follow existing typings).
+- Never add logging, metrics, or transport logic here—those belong in runtime layers.
+- Tests should assert against `InvariantViolation` instances, not raw message strings (stable fields: `file`, `line`, `args`).
 
 ## Quick Recipes
 ```ts
@@ -57,9 +57,9 @@ const program = Effect.try({
 ```
 
 ## Verifications
-- `bunx turbo run test --filter=@beep/invariant` — Execute the test suite for this package.
-- `bunx turbo run check --filter=@beep/invariant` — Type check via the package `check` script.
-- `bunx turbo run lint --filter=@beep/invariant` / `bunx turbo run lint:fix --filter=@beep/invariant` — Biome lint checks and fixes.
+- `bun run test --filter=@beep/invariant` to execute the Vitest suite.
+- `bun run check --filter=@beep/invariant` for TypeScript alignment.
+- `bun run lint --filter=@beep/invariant` / `bun run lint:fix --filter=@beep/invariant` to maintain Biome rules.
 
 ## Contributor Checklist
 - [ ] Messages are concise, prefixed with `BUG:` only when appropriate, and avoid PII.

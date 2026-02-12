@@ -28,7 +28,7 @@
     "build-cjs": "babel build/esm --plugins @babel/transform-export-namespace-from --plugins @babel/transform-modules-commonjs --out-dir build/cjs --source-maps",
     "build-annotate": "babel build/esm --plugins annotate-pure-calls --out-dir build/esm --source-maps",
     "dev": "tsc -b tsconfig.build.json --watch",
-    "check": "tsgo --noEmit -p tsconfig.json",
+    "check": "tsc -b tsconfig.json",
     "test": "bun test",
     "coverage": "bun test --coverage",
     "lint": "biome check .",
@@ -37,20 +37,17 @@
     "docgen": "bunx docgen"
   },
   "peerDependencies": {
-    "@beep/identity": "workspace:^",
-    "@beep/invariant": "workspace:^",
-    "@effect/platform": "catalog:",
-    "@effect/platform-browser": "catalog:",
-    "@faker-js/faker": "catalog:",
-    "cheerio": "catalog:",
     "effect": "catalog:",
+    "@beep/invariant": "workspace:^",
+    "@faker-js/faker": "catalog:",
     "mutative": "catalog:",
-    "next": "catalog:"
+    "next": "catalog:",
+    "@beep/identity": "workspace:^"
   },
   "devDependencies": {
+    "@beep/identity": "workspace:^",
     "@beep/testkit": "workspace:^",
     "@beep/types": "workspace:^",
-    "@beep/identity": "workspace:^",
     "@total-typescript/ts-reset": "catalog:"
   },
   "effect": {

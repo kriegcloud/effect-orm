@@ -24,6 +24,7 @@
     "noImplicitThis": true,
     "resolveJsonModule": true,
     "strict": true,
+    "strictNullChecks": true,
     "removeComments": false,
     "types": ["node", "bun"],
     "outDir": "build/src",
@@ -37,12 +38,8 @@
     "esModuleInterop": true,
     "disableSourceOfProjectReferenceRedirect": true,
     "paths": {
-      "*": [
-        "./*"
-      ],
-      "@beep/marketing/*": [
-        "./src/*"
-      ]
+      "*": ["./*"],
+      "@beep/marketing/*": ["./src/*"],
     },
     "plugins": [
       {
@@ -50,7 +47,9 @@
       }
     ]
   },
-  "references": [],
+  "references": [
+
+  ],
   "include": [
     "./scripts/*.ts",
     "execute.ts",

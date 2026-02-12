@@ -6,7 +6,7 @@ Pure, Effect-first runtime utilities shared across the beep-effect monorepo.
 
 `@beep/utils` provides deterministic, side-effect-free runtime helpers that complement the Effect ecosystem. Unlike `@beep/types` (compile-time only), this package exports functions and runtime values while maintaining strict purity and environment-agnostic behavior.
 
-The package is built on Effect's core modules (`effect/Array`, `effect/String`, `effect/Record`) and follows Effect-first patterns throughout. It serves as a foundational layer safe to import from any architectural layer (domain, infra, client, ui) because utilities remain pure with no infrastructure dependencies.
+The package is built on Effect's core modules (`effect/Array`, `effect/String`, `effect/Record`) and follows Effect-first patterns throughout. It serves as a foundational layer safe to import from any architectural layer (domain, infra, sdk, ui) because utilities remain pure with no infrastructure dependencies.
 
 This package is consumed across all vertical slices for:
 - String normalization and transformation
@@ -46,7 +46,6 @@ This package is consumed across all vertical slices for:
 | `RemoveAccents` | Diacritical mark removal |
 | `Sqids` | Safe, short ID encoder/decoder |
 | `TopoSort` | Topological sorting |
-| `Lazy` | Lazy value and schema initialization helpers |
 
 ### Subpath Exports
 
@@ -330,28 +329,6 @@ const noneFields = Struct.getNoneFields({
 const exact = Struct.exact({ name: "Alice", age: 30 });
 ```
 
-### Lazy Initialization
-
-```typescript
-import { Lazy } from "@beep/utils";
-import * as S from "effect/Schema";
-
-// Lazy value initialization
-const getLazyConfig = Lazy.lazy({ apiUrl: "https://api.example.com" });
-const config = getLazyConfig();
-// { apiUrl: "https://api.example.com" }
-
-// Lazy schema initialization (prevents circular dependency issues)
-const UserSchema = S.Struct({
-  id: S.String,
-  name: S.String,
-});
-
-const getLazyUserSchema = Lazy.lazySchema(UserSchema);
-const schema = getLazyUserSchema();
-// Returns the schema when needed
-```
-
 ### Sqids for Safe IDs
 
 ```typescript
@@ -385,7 +362,7 @@ This package serves as a foundational utility layer consumed across the monorepo
 
 - **Domain layers** use string normalization, enum factories, and guards for entity validation
 - **Infra layers** use deep merge, record transforms, and safe property access for adapter logic
-- **CLIENT layers** use no-ops for placeholder handlers and nested getters for request parsing
+- **SDK layers** use no-ops for placeholder handlers and nested getters for request parsing
 - **UI layers** use date formatting, debounce/throttle, and autosuggest highlighting
 
 The package maintains zero dependencies on platform-specific code (`@effect/platform-*`), database layers, or vertical slices, making it safe to import from any architectural layer.
@@ -487,5 +464,6 @@ Before submitting changes, verify:
 ## See Also
 
 - [AGENTS.md](./AGENTS.md) — Detailed authoring guardrails and module map
+- [AUDIT_REPORT.md](./AUDIT_REPORT.md) — Recent audit results and verification
 - [Root CLAUDE.md](/CLAUDE.md) — Project-wide Effect patterns and conventions
 - [Root AGENTS.md](/AGENTS.md) — Monorepo structure and development workflow

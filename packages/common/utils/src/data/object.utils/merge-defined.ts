@@ -18,7 +18,6 @@ import { isUnsafeProperty } from "@beep/utils/guards";
 import * as A from "effect/Array";
 import { pipe } from "effect/Function";
 import * as P from "effect/Predicate";
-import * as R from "effect/Record";
 import * as Struct from "effect/Struct";
 
 type PlainRecord = Record<PropertyKey, unknown>;
@@ -52,7 +51,7 @@ export function mergeDefined<TSource1 extends object, TSource2 extends object>(
 ): TSource1 & TSource2 {
   const result: PlainRecord = {};
 
-  const allKeys = new Set([...Struct.keys(source1 as PlainRecord), ...Struct.keys(source2 as PlainRecord)]);
+  const allKeys = new Set([...Object.keys(source1 as object), ...Object.keys(source2 as object)]);
 
   for (const key of allKeys) {
     if (isUnsafeProperty(key)) continue;
@@ -60,7 +59,7 @@ export function mergeDefined<TSource1 extends object, TSource2 extends object>(
     const value1 = (source1 as PlainRecord)[key];
     const value2 = (source2 as PlainRecord)[key];
 
-    const shouldUseValue2 = omitNull ? P.isUndefined(value1) : P.isNullable(value1);
+    const shouldUseValue2 = omitNull ? value1 === undefined : value1 === undefined || value1 === null;
 
     if (shouldUseValue2) {
       result[key] = value2;
@@ -73,11 +72,13 @@ export function mergeDefined<TSource1 extends object, TSource2 extends object>(
     }
   }
 
-  const shouldOmit = omitNull ? (value: unknown) => P.isUndefined(value) : (value: unknown) => P.isNullable(value);
+  const shouldOmit = omitNull
+    ? (value: unknown) => value === undefined
+    : (value: unknown) => value === undefined || value === null;
 
   return pipe(
     Struct.entries(result),
     A.filter(([, value]) => !shouldOmit(value)),
-    R.fromEntries
+    Object.fromEntries
   ) as TSource1 & TSource2;
 }

@@ -78,35 +78,30 @@ export type CrossOriginOpenerPolicyHeader = typeof CrossOriginOpenerPolicyHeader
 /**
  * Creates the header value string from a CrossOriginOpenerPolicyOption.
  */
-export const createCrossOriginOpenerPolicyHeaderValue: (
+export const createCrossOriginOpenerPolicyHeaderValue = (
   option?: undefined | CrossOriginOpenerPolicyOption
-) => Effect.Effect<string | undefined, SecureHeadersError, never> = Effect.fn(
-  "createCrossOriginOpenerPolicyHeaderValue"
-)(function* (option?: undefined | CrossOriginOpenerPolicyOption) {
-  if (option === undefined) return undefined;
-  if (option === false) return undefined;
-  if (coopValues.includes(option as CoopValue)) return option;
+): Effect.Effect<string | undefined, SecureHeadersError, never> =>
+  Effect.gen(function* () {
+    if (option === undefined) return undefined;
+    if (option === false) return undefined;
+    if (coopValues.includes(option as CoopValue)) return option;
 
-  return yield* new SecureHeadersError({
-    type: "CROSS_ORIGIN_OPENER_POLICY",
-    message: `Invalid value for ${headerName}: ${option}`,
-  });
-});
+    return yield* new SecureHeadersError({
+      type: "CROSS_ORIGIN_OPENER_POLICY",
+      message: `Invalid value for ${headerName}: ${option}`,
+    });
+  }).pipe(Effect.withSpan("createCrossOriginOpenerPolicyHeaderValue"));
 
 /**
  * Creates the Cross-Origin-Opener-Policy header wrapped in Option.
  */
-export const createCrossOriginOpenerPolicyHeader: (
-  option?: undefined | CrossOriginOpenerPolicyOption,
-  headerValueCreator?: typeof createCrossOriginOpenerPolicyHeaderValue
-) => Effect.Effect<O.Option<ResponseHeader>, SecureHeadersError, never> = Effect.fn(
-  "createCrossOriginOpenerPolicyHeader"
-)(function* (
+export const createCrossOriginOpenerPolicyHeader = (
   option?: undefined | CrossOriginOpenerPolicyOption,
   headerValueCreator = createCrossOriginOpenerPolicyHeaderValue
-) {
-  const value = yield* headerValueCreator(option);
+): Effect.Effect<O.Option<ResponseHeader>, SecureHeadersError, never> =>
+  Effect.gen(function* () {
+    const value = yield* headerValueCreator(option);
 
-  if (value === undefined) return O.none<ResponseHeader>();
-  return O.some({ name: headerName, value });
-});
+    if (value === undefined) return O.none<ResponseHeader>();
+    return O.some({ name: headerName, value });
+  }).pipe(Effect.withSpan("createCrossOriginOpenerPolicyHeader"));

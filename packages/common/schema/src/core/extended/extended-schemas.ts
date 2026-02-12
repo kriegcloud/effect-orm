@@ -14,7 +14,6 @@
  */
 import type { StructTypes, UnsafeTypes } from "@beep/types";
 import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Either from "effect/Either";
 import * as Eq from "effect/Equal";
@@ -300,8 +299,7 @@ export const NullOr = <SchemaType extends S.Schema.Any>(self: SchemaType) => {
  * @category Core/Extended
  * @since 0.1.0
  */
-export const defaultDate = <I, R>(s: S.Schema<Date, I, R>) =>
-  s.pipe(withDefaultConstructor(() => DateTime.toDate(DateTime.unsafeNow())));
+export const defaultDate = <I, R>(s: S.Schema<Date, I, R>) => s.pipe(withDefaultConstructor(() => new global.Date()));
 
 /**
  * Decorates a boolean schema with a default `false` constructor.
@@ -662,7 +660,7 @@ export const ArrayFromFallible = <A, I, R>(
   S.Array(
     S.NullOr(schema).annotations({
       decodingFallback: (issue) =>
-        Effect.andThen(
+        Effect.zipRight(
           Effect.logWarning(`[ArrayFromFallible] ${ParseResult.TreeFormatter.formatIssueSync(issue)}`),
           Effect.succeed(null)
         ),
@@ -925,16 +923,17 @@ export const deriveAndAttachProperty =
     const extendedSchema = S.extend(S.typeSchema(self), derivedSchema);
 
     return S.transformOrFail(self, S.typeSchema(extendedSchema), {
-      decode: Effect.fnUntraced(function* (input) {
-        const result = args.decode(input);
-        const attach = (value: ToA) => R.set(input, args.key, value) as FromA & { readonly [K in Key]: ToA };
+      decode: (input) =>
+        Effect.gen(function* () {
+          const result = args.decode(input);
+          const attach = (value: ToA) => R.set(input, args.key, value) as FromA & { readonly [K in Key]: ToA };
 
-        if (Effect.isEffect(result)) {
-          return yield* result.pipe(Effect.map(attach));
-        }
+          if (Effect.isEffect(result)) {
+            return yield* result.pipe(Effect.map(attach));
+          }
 
-        return attach(result);
-      }),
+          return attach(result);
+        }),
       encode: (struct) => ParseResult.succeed(_Struct.omit(args.key)(struct)),
       strict: false,
     });

@@ -52,7 +52,7 @@
   "scripts": {
     "build": "tsc -b tsconfig.build.json",
     "build-annotate": "babel build/esm --plugins annotate-pure-calls --out-dir build/esm --source-maps",
-    "check": "tsgo --noEmit -p tsconfig.json",
+    "check": "tsc -b tsconfig.json",
     "lint": "biome check .",
     "lint:fix": "biome check . --write",
     "lint:circular": "bunx madge -c .",
@@ -61,20 +61,20 @@
     "coverage": "bun test --coverage"
   },
   "dependencies": {
-    "@effect/cluster": "catalog:",
     "@effect/platform": "catalog:",
     "@effect/platform-bun": "catalog:",
     "effect": "catalog:",
-    "glob": "catalog:"
+    "glob": "^11.0.3",
+    "@effect/cluster": "catalog:"
   },
   "devDependencies": {
-    "@effect/cluster": "catalog:",
+    "typescript": "catalog:",
     "@effect/platform": "catalog:",
     "@effect/platform-bun": "catalog:",
-    "@total-typescript/ts-reset": "catalog:",
     "effect": "catalog:",
-    "glob": "catalog:",
-    "typescript": "catalog:"
+    "glob": "^11.0.3",
+    "@effect/cluster": "catalog:",
+    "@total-typescript/ts-reset": "catalog:"
   },
   "effect": {
     "generateExports": {

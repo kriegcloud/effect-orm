@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.3.11/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.3.10/schema.json",
   "root": true,
   "files": {
     "includes": [
@@ -22,8 +22,7 @@
       "!!**/.cache",
       "!!**/build",
       "!!**/bun.lock",
-      "!!**/dist",
-      "!.repos/**"
+      "!!**/dist"
     ]
   },
   "json": {
@@ -65,8 +64,7 @@
     "enabled": true,
     "rules": {
       "security": {
-        "noDangerouslySetInnerHtml": "warn",
-        "noGlobalEval": "error"
+        "noDangerouslySetInnerHtml": "off"
       },
       "a11y": {
         "useFocusableInteractive": "off",
@@ -120,13 +118,13 @@
         "useAdjacentOverloadSignatures": "off",
         "noDoubleEquals": "off",
         "noPrototypeBuiltins": "off",
-        "noDebugger": "error",
+        "noDebugger": "off",
         "noRedeclare": "off",
         "noConfusingVoidType": "off",
         "noShadowRestrictedNames": "off",
         "noAssignInExpressions": "off",
         "noArrayIndexKey": "off",
-        "noExplicitAny": "warn",
+        "noExplicitAny": "off",
         "useIterableCallbackReturn": "off",
         "noTemplateCurlyInString": "off",
         "noThenProperty": "off",
@@ -153,37 +151,5 @@
     "enabled": true,
     "clientKind": "git",
     "useIgnoreFile": true
-  },
-  "overrides": [
-    {
-      // Type utility, schema, and factory files require any for type-level computations
-      "includes": [
-        "packages/common/types/**/*.ts",
-        "packages/common/schema/**/*.ts",
-        "packages/shared/domain/src/factories/**/*.ts",
-        "packages/shared/server/src/factories/**/*.ts"
-      ],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noExplicitAny": "warn"
-          }
-        }
-      }
-    },
-    {
-      // Tooling and test files have lower strictness requirements
-      "includes": [
-        "tooling/**/*.ts",
-        "**/test/**/*.ts"
-      ],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noExplicitAny": "warn"
-          }
-        }
-      }
-    }
-  ]
+  }
 }

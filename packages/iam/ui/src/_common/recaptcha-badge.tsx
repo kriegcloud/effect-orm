@@ -1,4 +1,4 @@
-import { cn } from "@beep/ui-core/utils/index";
+import { cn } from "@beep/ui-core/utils";
 
 export interface RecaptchaBadgeProps {
   readonly className?: string | undefined;

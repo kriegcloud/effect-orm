@@ -8,7 +8,7 @@ Supplies IAM-specific Drizzle tables, enums, and relations layered on top of sha
 
 - Bridges `@beep/iam-domain` entity codecs to persistent storage
 - Ensures IAM tables are multi-tenant aware via `OrgTable.make` and `Table.make` factories
-- Re-exports shared tables (`organization`, `team`, `user`, `session`) to keep server consumers on a single schema namespace
+- Re-exports shared tables (`organization`, `team`, `user`, `session`) to keep infra consumers on a single schema namespace
 - Provides compile-time alignment checks between Drizzle models and Effect schemas
 - Partners with `@beep/shared-server`'s `Db.make` to wire up typed `SqlClient` layers
 
@@ -40,7 +40,7 @@ Supplies IAM-specific Drizzle tables, enums, and relations layered on top of sha
 
 ## Architecture Fit
 
-- **Vertical Slice Layer**: Tables layer sits between `domain` and `server`, defining persistence schema
+- **Vertical Slice Layer**: Tables layer sits between `domain` and `infra`, defining persistence schema
 - **Better Auth Integration**: Schema designed to work with better-auth adapter requirements
 - **Multi-Tenant**: Uses `OrgTable.make` for tenant-scoped resources, `Table.make` for global artifacts
 - **Type Safety**: `_check.ts` ensures Drizzle `InferSelectModel` / `InferInsertModel` match domain schemas
@@ -113,16 +113,20 @@ import { eq } from "drizzle-orm";
 
 export const listActiveMembers = (organizationId: string) =>
   Effect.gen(function* () {
-    const { db } = yield* IamDb.IamDb;
+    const { db } = yield* IamDb;
 
-    const rows = yield* db
-      .select({
-        memberId: IamDbSchema.member.id,
-        userId: IamDbSchema.member.userId,
-        role: IamDbSchema.member.role,
-      })
-      .from(IamDbSchema.member)
-      .where(eq(IamDbSchema.member.organizationId, organizationId));
+    const rows = yield* Effect.tryPromise({
+      try: () =>
+        db
+          .select({
+            memberId: IamDbSchema.member.id,
+            userId: IamDbSchema.member.userId,
+            role: IamDbSchema.member.role,
+          })
+          .from(IamDbSchema.member)
+          .where(eq(IamDbSchema.member.organizationId, organizationId)),
+      catch: (error) => new Error("Failed to query members", { cause: error }),
+    });
 
     return F.pipe(
       rows,
@@ -237,7 +241,7 @@ export const _checkInsertAuditLog: typeof AuditLog.Model.insert.Encoded =
 - **Drizzle relations** mapping foreign keys to logical relationships
 - **Type alignment checks** in `_check.ts` for Drizzle ↔ Effect schema compatibility
 - **Index definitions** for query performance optimization
-- **Shared table re-exports** for IAM server convenience
+- **Shared table re-exports** for IAM infra convenience
 
 ## What Must NOT Go Here
 
@@ -392,7 +396,7 @@ The `account`, `session`, `user`, and other tables follow better-auth's expected
 - For breaking schema changes:
   - Update domain schemas first
   - Coordinate migrations with SQL changes
-  - Update server repositories in same PR
+  - Update infra repositories in same PR
   - Test with Testcontainers before merging
 
 ## Further Reading
@@ -400,4 +404,4 @@ The `account`, `session`, `user`, and other tables follow better-auth's expected
 - `packages/iam/tables/AGENTS.md` — Detailed authoring guide
 - `packages/shared/tables/AGENTS.md` — Table factory patterns
 - `packages/_internal/db-admin/AGENTS.md` — Migration workflow
-- `documentation/patterns/` — Implementation recipes
+- `docs/patterns/` — Implementation recipes

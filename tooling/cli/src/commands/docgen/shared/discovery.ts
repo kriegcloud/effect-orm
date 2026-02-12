@@ -13,7 +13,7 @@
  * - getPackageName: Get package name from package.json
  *
  * @module docgen/shared/discovery
- * @since 0.1.0
+ * @since 1.0.0
  */
 
 import type * as FsUtils from "@beep/tooling-utils/FsUtils";
@@ -420,8 +420,8 @@ export const resolvePackageByName = (
  *
  * @example
  * ```typescript
- * yield* resolvePackageByPathOrName("packages/common/schema") // path
- * yield* resolvePackageByPathOrName("@beep/schema")           // name
+ * yield* resolvePackageByPathOrName("packages/common/contract") // path
+ * yield* resolvePackageByPathOrName("@beep/contract")           // name
  * ```
  *
  * @param input - Package path or @-prefixed package name

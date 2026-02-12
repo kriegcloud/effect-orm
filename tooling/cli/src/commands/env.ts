@@ -6,7 +6,7 @@
  * offering defaults from .env.example, and writing the completed configuration.
  *
  * @module @beep/tooling-cli/commands/env
- * @since 0.1.0
+ * @since 1.0.0
  * @category Commands
  *
  * @example
@@ -42,7 +42,6 @@ import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import color from "picocolors";
-import { MissingRequiredFileError } from "./errors.js";
 
 type EnvMap = HashMap.HashMap<EnvironmentVariableName.Type, string>;
 
@@ -53,7 +52,7 @@ const manualKeys = [
   "OAUTH_PROVIDER_MICROSOFT_CLIENT_SECRET",
 ] as const;
 const emptyEnvMap: EnvMap = HashMap.empty<EnvironmentVariableName.Type, string>();
-const thunkEmptyStr = () => "";
+
 const formatKey = (key: EnvironmentVariableName.Type): string => color.yellow(key);
 
 const formatMessage = (prefix: string, key: EnvironmentVariableName.Type): string =>
@@ -69,7 +68,7 @@ const readEnvMap = (fs: FileSystem.FileSystem, targetPath: string, options: { re
       if (options.allowMissing) {
         return emptyEnvMap;
       }
-      return yield* Effect.fail(new MissingRequiredFileError({ filePath: targetPath }));
+      return yield* Effect.fail(new Error(`Missing required file: ${targetPath}`));
     }
 
     const content = yield* fs.readFileString(targetPath);
@@ -81,7 +80,7 @@ const getValueWithFallback = (primary: EnvMap, fallback: EnvMap, key: Environmen
     primary,
     HashMap.get(key),
     O.orElse(() => F.pipe(fallback, HashMap.get(key))),
-    O.getOrElse(thunkEmptyStr)
+    O.getOrElse(() => "")
   );
 
 const runValuePrompt = (
@@ -169,7 +168,11 @@ const logMissingSummary = (keys: ReadonlyArray<EnvironmentVariableName.Type>, re
     yield* Effect.forEach(
       keys,
       (key) => {
-        const preview = F.pipe(reference, HashMap.get(key), O.getOrElse(thunkEmptyStr));
+        const preview = F.pipe(
+          reference,
+          HashMap.get(key),
+          O.getOrElse(() => "")
+        );
         const valueLabel = Str.isEmpty(preview) ? color.gray("<empty>") : preview;
         return Console.log(`${key}=${valueLabel}`);
       },

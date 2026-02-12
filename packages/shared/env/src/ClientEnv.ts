@@ -12,22 +12,10 @@ import { TreeFormatter } from "effect/ParseResult";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
-/**
- * Comma-separated string transformed to array of auth provider names.
- *
- * @identifier AuthProviderNames
- * @description Comma-separated string transformed to array of auth provider names
- */
 const AuthProviderNames = BS.destructiveTransform((i: string) =>
   S.decodeUnknownSync(S.NonEmptyArray(AuthProviderNameValue))(Str.split(",")(i))
 )(S.String);
 
-/**
- * Client-side environment configuration schema for Next.js NEXT_PUBLIC_ variables.
- *
- * @identifier ClientEnvSchema
- * @description Client-side environment configuration schema for Next.js NEXT_PUBLIC_ variables
- */
 const ClientEnvSchema = S.Struct({
   env: EnvValue,
   appName: S.NonEmptyTrimmedString,
@@ -60,7 +48,7 @@ declare namespace ClientEnvSchema {
  *
  * @example
  * ```typescript
- * import { clientEnv } from "@beep/shared-env"
+ * import { clientEnv } from "@beep/shared-server"
  *
  * console.log(clientEnv.appName)
  * console.log(clientEnv.appUrl)
@@ -74,6 +62,7 @@ export const clientEnv = F.pipe(
   {
     env: process.env.NEXT_PUBLIC_ENV,
     appName: process.env.NEXT_PUBLIC_APP_NAME,
+
     appDomain: process.env.NEXT_PUBLIC_APP_DOMAIN,
     authProviderNames: process.env.NEXT_PUBLIC_AUTH_PROVIDER_NAMES,
     appUrl: process.env.NEXT_PUBLIC_APP_URL,

@@ -28,16 +28,11 @@ const WORKSPACE_PATTERNS = [
   "packages/runtime/*/",
   "packages/shared/*/",
   "packages/ui/*/",
-  "packages/knowledge/*/",
-  "packages/customization/*/",
-  "packages/integrations/*/*/",
-  "packages/comms/*/",
-  "packages/calendar/*/",
   "tooling/*/",
 ] as const;
 
-const purge = Effect.fn(
-  function* (removeLock: boolean) {
+const purge = (removeLock: boolean) =>
+  Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const repoRoot = yield* findRepoRoot;
     const path = yield* Path.Path;
@@ -74,17 +69,17 @@ const purge = Effect.fn(
 
     yield* Console.log(`\n🧹 Removing ${total} paths...`);
     yield* Effect.all(allRemovals, { concurrency: total });
-  },
-  Effect.catchAll(
-    Effect.fnUntraced(function* (error) {
-      const msg = String(error);
-      yield* Console.log(`\n💥 Program failed: ${msg}`);
-      const cause = Cause.fail(error);
-      yield* Console.log(`\n🔍 Error details: ${Cause.pretty(cause)}`);
-      return yield* error;
-    })
-  )
-);
+  }).pipe(
+    Effect.catchAll(
+      Effect.fnUntraced(function* (error) {
+        const msg = String(error);
+        yield* Console.log(`\n💥 Program failed: ${msg}`);
+        const cause = Cause.fail(error);
+        yield* Console.log(`\n🔍 Error details: ${Cause.pretty(cause)}`);
+        return yield* Effect.fail(error);
+      })
+    )
+  );
 
 const lockOption = F.pipe(Options.boolean("lock"), Options.withAlias("l"), Options.withDefault(false));
 

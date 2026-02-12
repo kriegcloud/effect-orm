@@ -12,7 +12,7 @@ React UI components for the documents slice. Houses reusable document editing, k
 
 ## Status
 
-Currently a placeholder export (`beep`) while domain and CLIENT packages stabilize. This package serves as the staging area for all document-related React components, preventing UI duplication across apps.
+Currently a placeholder export (`beep`) while domain and SDK packages stabilize. This package serves as the staging area for all document-related React components, preventing UI duplication across apps.
 
 ## Key Exports
 
@@ -50,7 +50,7 @@ When implemented, this package will provide:
 | `@beep/schema`           | Schema utilities and validators                   | Active |
 | `@beep/utils`            | Pure runtime helpers                              | Active |
 | `@beep/errors`           | Logging and error handling                        | Active |
-| `@beep/shared-client`    | Shared CLIENT contracts                              | Active |
+| `@beep/shared-client`    | Shared SDK contracts                              | Active |
 | `@beep/shared-env`       | Environment configuration                         | Active |
 | `@beep/shared-ui`        | Shared UI components and utilities                | Active |
 | `@beep/constants`        | Schema-backed enums and constants                 | Active |
@@ -273,7 +273,7 @@ export function useUpdateDocument() {
 - **Business Logic**: Keep domain rules in `@beep/documents-domain`
 - **Data Fetching Implementation**: Use `@beep/documents-client` contracts; inject as props
 - **Database Queries**: Belong in `@beep/documents-server`
-- **Hardcoded API Calls**: Always inject clients or use CLIENT contracts
+- **Hardcoded API Calls**: Always inject clients or use SDK contracts
 - **Cross-Slice UI**: Shared components belong in `@beep/shared-ui`
 - **Native Array/String Methods**: Use Effect utilities exclusively
 
@@ -316,7 +316,7 @@ When adding new components:
 - [ ] No native array/string/object methods; Effect utilities only
 - [ ] No native Date; use `effect/DateTime` for all date/time operations
 - [ ] Pattern matching uses `effect/Match` instead of switch statements
-- [ ] Appropriate `"use client"` markers for React 19 + Next.js 16
+- [ ] Appropriate `"use client"` markers for React 19 + Next.js 15
 - [ ] Effect-based data fetching with TanStack Query integration
 - [ ] Tests added under `packages/documents/ui/test/`
 - [ ] Documentation includes usage examples
@@ -327,10 +327,11 @@ When adding new components:
 - `packages/ui/ui/AGENTS.md` — Component library patterns and design system
 - `packages/ui/core/AGENTS.md` — Design tokens and theme pipeline
 - `packages/documents/domain/AGENTS.md` — Domain entities and validation
-- `packages/documents/client/AGENTS.md` — Client CLIENT contracts
+- `packages/documents/client/AGENTS.md` — Client SDK contracts
 - `packages/shared/ui/AGENTS.md` — Shared UI components and utilities
 
 ## Versioning and Changes
 
 - Prefer **additive changes** to maintain backward compatibility
+- For breaking changes, coordinate with dependent apps (`apps/web`)
 - Document migrations in PR descriptions for consumer guidance

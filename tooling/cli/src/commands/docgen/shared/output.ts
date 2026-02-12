@@ -13,7 +13,7 @@
  * - symbols: Unicode symbols for status indicators
  *
  * @module docgen/shared/output
- * @since 0.1.0
+ * @since 1.0.0
  */
 
 import * as Console from "effect/Console";

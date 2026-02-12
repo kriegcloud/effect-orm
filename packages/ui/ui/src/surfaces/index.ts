@@ -1,1 +1,1 @@
-export * from "./glow-effect-paper.tsx";
+export * from "./GlowEffectPaper";

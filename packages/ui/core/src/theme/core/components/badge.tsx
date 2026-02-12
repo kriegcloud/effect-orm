@@ -1,5 +1,4 @@
 import type { Components, ComponentsVariants, Theme } from "@mui/material/styles";
-import * as A from "effect/Array";
 
 /**
  * TypeScript extension for MUI theme augmentation.
@@ -29,7 +28,7 @@ const colorVariants = [
 
 const statusVariants = [
   {
-    props: (props) => A.contains(["online", "always", "busy", "offline"] as const, props.variant as string),
+    props: (props) => ["online", "always", "busy", "offline"].includes(props.variant as string),
     style: ({ theme }) => ({
       width: 10,
       height: 10,

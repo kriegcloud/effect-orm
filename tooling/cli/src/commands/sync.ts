@@ -6,7 +6,7 @@
  * environment variables. Ensures consistency across the monorepo.
  *
  * @module @beep/tooling-cli/commands/sync
- * @since 0.1.0
+ * @since 1.0.0
  * @category Commands
  *
  * @example
@@ -30,7 +30,6 @@ import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as F from "effect/Function";
 import color from "picocolors";
-import { MissingEnvFileError, TypesGenerationError } from "./errors.js";
 
 const envCopies = ["apps/mail/.dev.vars", "apps/mail/.env", "apps/server/.dev.vars"] as const;
 
@@ -66,7 +65,7 @@ const runTypesCommand = (path: Path.Path, repoRoot: string, relativeDir: string)
     );
     const exitCode = Number(yield* ProcessCommand.exitCode(command));
     if (exitCode !== 0) {
-      return yield* Effect.fail(new TypesGenerationError({ directory: relativeDir, exitCode }));
+      return yield* Effect.fail(new Error(`Types generation failed in ${relativeDir} (exit ${exitCode}).`));
     }
   });
 
@@ -79,7 +78,7 @@ const handleSyncCommand = Effect.gen(function* () {
   const envExists = yield* fs.exists(envPath);
   if (!envExists) {
     yield* Console.log(color.red("No .env file exists. Run `beep env` before syncing."));
-    return yield* Effect.fail(new MissingEnvFileError({}));
+    return yield* Effect.fail(new Error("Missing .env file."));
   }
 
   yield* Effect.forEach(envCopies, (destination) => copyEnvFile(fs, path, envPath, repoRoot, destination), {

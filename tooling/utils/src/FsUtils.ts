@@ -16,7 +16,6 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as F from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as S from "effect/Schema";
 import * as Glob from "glob";
 import { DomainError, NoSuchFileError } from "./repo/Errors.js";
 import type { UnsafeAny } from "./types.js";
@@ -48,7 +47,6 @@ type IsDirectory = (path: string) => Effect.Effect<boolean, DomainError, never>;
 type IsFile = (path: string) => Effect.Effect<boolean, DomainError, never>;
 type GetParentDirectory = (path: string) => Effect.Effect<string, DomainError, never>;
 type DirHasFile = (dir: string, filename: string) => Effect.Effect<boolean, DomainError, never>;
-
 interface IFsUtilsEffect {
   readonly glob: Glob;
   readonly globFiles: GlobFiles;
@@ -176,7 +174,7 @@ const make: Effect.Effect<IFsUtilsEffect, DomainError, FileSystem.FileSystem | P
       .remove(to, { recursive: true })
       .pipe(
         Effect.ignore,
-        Effect.andThen(fs.copy(from, to)),
+        Effect.zipRight(fs.copy(from, to)),
         Effect.withSpan("FsUtils.rmAndCopy", { attributes: { from, to } }),
         DomainError.mapError
       );
@@ -211,7 +209,9 @@ const make: Effect.Effect<IFsUtilsEffect, DomainError, FileSystem.FileSystem | P
     "FsUtils.getParentDirectory"
   )(function* (path: string) {
     if (!(yield* fs.exists(path)))
-      return yield* new DomainError({ message: `Path ${path} does not exist`, cause: new NoSuchFileError({ path }) });
+      return yield* Effect.fail(
+        new DomainError({ message: `Path ${path} does not exist`, cause: new NoSuchFileError({ path }) })
+      );
     return path_.dirname(path);
   }, DomainError.mapError);
 
@@ -224,8 +224,8 @@ const make: Effect.Effect<IFsUtilsEffect, DomainError, FileSystem.FileSystem | P
 
   const copyIfExists: CopyIfExists = Effect.fn("FsUtils.copyIfExists")(function* (from: string, to: string) {
     return yield* fs.access(from).pipe(
-      Effect.andThen(Effect.ignore(fs.remove(to, { recursive: true }))),
-      Effect.andThen(fs.copy(from, to)),
+      Effect.zipRight(Effect.ignore(fs.remove(to, { recursive: true }))),
+      Effect.zipRight(fs.copy(from, to)),
       Effect.catchTag("SystemError", (e) => (e.reason === "NotFound" ? Effect.void : Effect.fail(e))),
       Effect.withSpan("FsUtils.copyIfExists", { attributes: { from, to } }),
       DomainError.mapError
@@ -267,7 +267,7 @@ const make: Effect.Effect<IFsUtilsEffect, DomainError, FileSystem.FileSystem | P
           (path) => {
             const dest = path_.join(to, path_.relative(baseDir, path));
             const destDir = path_.dirname(dest);
-            return mkdirCached(destDir).pipe(Effect.andThen(fs.copyFile(path, dest)));
+            return mkdirCached(destDir).pipe(Effect.zipRight(fs.copyFile(path, dest)));
           },
           { concurrency: "inherit", discard: true }
         )
@@ -290,7 +290,7 @@ const make: Effect.Effect<IFsUtilsEffect, DomainError, FileSystem.FileSystem | P
       .remove(path, { recursive: true })
       .pipe(
         Effect.ignore,
-        Effect.andThen(mkdirCached(path)),
+        Effect.zipRight(mkdirCached(path)),
         Effect.withSpan("FsUtils.rmAndMkdir", { attributes: { path } })
       );
   });
@@ -302,14 +302,16 @@ const make: Effect.Effect<IFsUtilsEffect, DomainError, FileSystem.FileSystem | P
     return yield* F.pipe(
       fs.exists(path),
       Effect.flatMap(
-        Bool.match({
-          onTrue: () => Effect.succeed(path),
-          onFalse: () =>
-            new DomainError({
-              cause: {},
-              message: `Path ${path} does not exist`,
-            }),
-        })
+        F.pipe(
+          Bool.match({
+            onTrue: () => Effect.succeed(path),
+            onFalse: () =>
+              new DomainError({
+                cause: {},
+                message: `Path ${path} does not exist`,
+              }),
+          })
+        )
       ),
       DomainError.mapError
     );
@@ -339,19 +341,8 @@ const make: Effect.Effect<IFsUtilsEffect, DomainError, FileSystem.FileSystem | P
    * @param json JSON-serializable value
    */
 
-  const JsonStringPretty = S.parseJson({ space: 2 });
-
   const writeJson: WriteJson = Effect.fn("FsUtils.writeJson")(function* (path: string, json: unknown) {
-    const content = yield* S.encode(JsonStringPretty)(json).pipe(
-      Effect.mapError(
-        (e) =>
-          new DomainError({
-            message: `writeJson encoding failed (${path}): ${e}`,
-            cause: e,
-          })
-      )
-    );
-    return yield* fs.writeFileString(path, content).pipe(DomainError.mapError);
+    return yield* fs.writeFileString(path, `${JSON.stringify(json, null, 2)}`).pipe(DomainError.mapError);
   });
 
   return {

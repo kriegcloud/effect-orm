@@ -22,7 +22,7 @@
  * - 4: Partial failure (some packages failed)
  *
  * @module docgen/generate
- * @since 0.1.0
+ * @since 1.0.0
  * @see DOCGEN_CLI_IMPLEMENTATION.md#3-beep-docgen-generate
  */
 
@@ -38,7 +38,6 @@ import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as F from "effect/Function";
 import * as O from "effect/Option";
-import * as P from "effect/Predicate";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { discoverConfiguredPackages, resolvePackageByPathOrName } from "./shared/discovery.js";
@@ -135,7 +134,9 @@ const runDocgen = (
 
       let moduleCount: number | undefined = undefined;
       if (docsExist) {
-        const files = yield* fs.readDirectory(docsPath).pipe(Effect.catchAll(() => Effect.succeed(A.empty<string>())));
+        const files = yield* fs
+          .readDirectory(docsPath)
+          .pipe(Effect.catchAll(() => Effect.succeed(A.empty() as string[])));
         moduleCount = F.pipe(files, A.filter(Str.endsWith(".md")), A.length);
       }
 
@@ -188,13 +189,13 @@ const handleGenerate = (args: {
           logger.error("Invalid package", {
             path: e.path,
             error: e._tag,
-            reason: P.isTagged("InvalidPackagePathError")(e) ? e.reason : (e.message ?? "not found"),
+            reason: e._tag === "InvalidPackagePathError" ? e.reason : (e.message ?? "not found"),
           })
         ),
         Effect.catchAll((e) =>
           Effect.gen(function* () {
             yield* error(
-              `Invalid package: ${e.path} - ${P.isTagged("InvalidPackagePathError")(e) ? e.reason : (e.message ?? "not found")}`
+              `Invalid package: ${e.path} - ${e._tag === "InvalidPackagePathError" ? e.reason : (e.message ?? "not found")}`
             );
             return yield* Effect.fail(ExitCode.InvalidInput);
           })
@@ -209,13 +210,13 @@ const handleGenerate = (args: {
     if (A.isEmptyArray([...packages])) {
       if (args.json) {
         const output = {
-          packages: A.empty<{
-            readonly packageName: string;
-            readonly packagePath: string;
-            readonly success: boolean;
-            readonly error?: undefined | string;
-            readonly moduleCount?: undefined | number;
-          }>(),
+          packages: A.empty() as ReadonlyArray<{
+            packageName: string;
+            packagePath: string;
+            success: boolean;
+            error?: string;
+            moduleCount?: number;
+          }>,
           summary: { total: 0, succeeded: 0, failed: 0 },
         };
         yield* Console.log(JSON.stringify(output, null, 2));
@@ -332,7 +333,7 @@ const handleGenerate = (args: {
   }).pipe(
     Effect.catchAll((exitCode) =>
       Effect.gen(function* () {
-        if (P.isNumber(exitCode)) {
+        if (typeof exitCode === "number") {
           yield* Effect.sync(() => {
             process.exitCode = exitCode;
           });

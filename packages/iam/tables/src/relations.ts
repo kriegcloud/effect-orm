@@ -7,9 +7,8 @@ import {
   invitation,
   member,
   oauthAccessToken,
-  oauthClient,
+  oauthApplication,
   oauthConsent,
-  oauthRefreshToken,
   organizationRole,
   passkey,
   scimProvider,
@@ -76,6 +75,39 @@ export const teamMemberRelations = d.relations(teamMember, ({ one }) => ({
   }),
 }));
 
+export const oauthAccessTokenRelations = d.relations(oauthAccessToken, ({ one }) => ({
+  user: one(user, {
+    fields: [oauthAccessToken.userId],
+    references: [user.id],
+  }),
+  organization: one(organization, {
+    fields: [oauthAccessToken.organizationId],
+    references: [organization.id],
+  }),
+}));
+
+export const oauthApplicationRelations = d.relations(oauthApplication, ({ one }) => ({
+  user: one(user, {
+    fields: [oauthApplication.userId],
+    references: [user.id],
+  }),
+  organization: one(organization, {
+    fields: [oauthApplication.organizationId],
+    references: [organization.id],
+  }),
+}));
+
+export const oauthConsentRelations = d.relations(oauthConsent, ({ one }) => ({
+  user: one(user, {
+    fields: [oauthConsent.userId],
+    references: [user.id],
+  }),
+  organization: one(organization, {
+    fields: [oauthConsent.organizationId],
+    references: [organization.id],
+  }),
+}));
+
 export const ssoProviderRelations = d.relations(ssoProvider, ({ one }) => ({
   user: one(user, {
     fields: [ssoProvider.userId],
@@ -129,7 +161,7 @@ export const passkeyRelations = d.relations(passkey, ({ one }) => ({
   }),
 }));
 
-export const sessionRelations = d.relations(session, ({ one, many }) => ({
+export const sessionRelations = d.relations(session, ({ one }) => ({
   user: one(user, {
     fields: [session.userId],
     references: [user.id],
@@ -144,9 +176,6 @@ export const sessionRelations = d.relations(session, ({ one, many }) => ({
     references: [user.id],
     relationName: "impersonatedSessions",
   }),
-  // OAuth relations
-  oauthRefreshTokens: many(oauthRefreshToken),
-  oauthAccessTokens: many(oauthAccessToken),
 }));
 
 export const twoFactorRelations = d.relations(twoFactor, ({ one }) => ({
@@ -183,24 +212,18 @@ export const userRelations = d.relations(user, ({ many }) => ({
   passkeys: many(passkey, {
     relationName: "passkeys",
   }),
-
+  oauthApplications: many(oauthApplication),
   impersonatedSessions: many(session, {
     relationName: "impersonatedSessions",
   }),
   // Additional relations
   twoFactors: many(twoFactor),
   deviceCodes: many(deviceCode),
-
+  oauthAccessTokens: many(oauthAccessToken),
   ssoProviders: many(ssoProvider),
   invitations: many(invitation),
-
-  apiKeys: many(apiKey),
-
-  // OAuth relations
-  oauthClients: many(oauthClient),
-  oauthRefreshTokens: many(oauthRefreshToken),
-  oauthAccessTokens: many(oauthAccessToken),
   oauthConsents: many(oauthConsent),
+  apiKeys: many(apiKey),
 }));
 
 export const organizationRelations = d.relations(organization, ({ many, one }) => ({
@@ -217,11 +240,12 @@ export const organizationRelations = d.relations(organization, ({ many, one }) =
 
   // Additional relations
   twoFactors: many(twoFactor),
+  oauthAccessTokens: many(oauthAccessToken),
   organizationRoles: many(organizationRole),
   ssoProviders: many(ssoProvider),
-
+  oauthApplications: many(oauthApplication),
   invitations: many(invitation),
-
+  oauthConsents: many(oauthConsent),
   apiKeys: many(apiKey),
   teamMembers: many(teamMember),
   scimProviders: many(scimProvider),
@@ -246,61 +270,5 @@ export const scimProviderRelations = d.relations(scimProvider, ({ one }) => ({
   organization: one(organization, {
     fields: [scimProvider.organizationId],
     references: [organization.id],
-  }),
-}));
-
-export const oauthClientRelations = d.relations(oauthClient, ({ one, many }) => ({
-  user: one(user, {
-    fields: [oauthClient.userId],
-    references: [user.id],
-  }),
-  oauthRefreshTokens: many(oauthRefreshToken),
-  oauthAccessTokens: many(oauthAccessToken),
-  oauthConsents: many(oauthConsent),
-}));
-
-export const oauthRefreshTokenRelations = d.relations(oauthRefreshToken, ({ one, many }) => ({
-  oauthClient: one(oauthClient, {
-    fields: [oauthRefreshToken.clientId],
-    references: [oauthClient.clientId],
-  }),
-  session: one(session, {
-    fields: [oauthRefreshToken.sessionId],
-    references: [session.id],
-  }),
-  user: one(user, {
-    fields: [oauthRefreshToken.userId],
-    references: [user.id],
-  }),
-  oauthAccessTokens: many(oauthAccessToken),
-}));
-
-export const oauthAccessTokenRelations = d.relations(oauthAccessToken, ({ one }) => ({
-  oauthClient: one(oauthClient, {
-    fields: [oauthAccessToken.clientId],
-    references: [oauthClient.clientId],
-  }),
-  session: one(session, {
-    fields: [oauthAccessToken.sessionId],
-    references: [session.id],
-  }),
-  user: one(user, {
-    fields: [oauthAccessToken.userId],
-    references: [user.id],
-  }),
-  oauthRefreshToken: one(oauthRefreshToken, {
-    fields: [oauthAccessToken.refreshId],
-    references: [oauthRefreshToken.id],
-  }),
-}));
-
-export const oauthConsentRelations = d.relations(oauthConsent, ({ one }) => ({
-  oauthClient: one(oauthClient, {
-    fields: [oauthConsent.clientId],
-    references: [oauthClient.clientId],
-  }),
-  user: one(user, {
-    fields: [oauthConsent.userId],
-    references: [user.id],
   }),
 }));

@@ -48,6 +48,11 @@ All configuration is Effect-based with proper error handling, observability span
 | Package | Purpose |
 |---------|---------|
 | `@beep/tooling-utils` | Repo introspection, workspace analysis, file system utilities |
+| `@beep/identity` | Package identity helpers |
+| `@beep/schema` | Effect Schema utilities |
+| `@beep/constants` | Schema-backed enums and constants |
+| `@beep/invariant` | Assertion contracts |
+| `@beep/utils` | Pure runtime helpers |
 | `next` | Next.js framework types and utilities |
 | `@next/mdx` | MDX support for Next.js |
 | `@next/bundle-analyzer` | Webpack bundle analysis |
@@ -62,7 +67,7 @@ All configuration is Effect-based with proper error handling, observability span
 
 This package integrates with the beep-effect monorepo tooling layer:
 
-- **Consumed by**: `apps/todox`, `apps/marketing` (any Next.js application)
+- **Consumed by**: `apps/web`, `apps/notes`, `apps/marketing` (any Next.js application)
 - **Layer**: Tooling (build-time only, not included in runtime bundles)
 - **Pattern**: Effect-based configuration with immutable transformations and observability
 
@@ -73,11 +78,11 @@ This package integrates with the beep-effect monorepo tooling layer:
 The simplest setup provides all defaults (security headers, PWA, MDX, transpilation):
 
 ```typescript
-// apps/todox/next.config.mjs
+// apps/web/next.config.mjs
 import { beepNextConfig } from "@beep/build-utils";
 
 // beepNextConfig returns a Promise<NextConfig>, so we await it
-const config = await beepNextConfig("@beep/todox");
+const config = await beepNextConfig("@beep/web");
 
 export default config;
 ```
@@ -97,10 +102,10 @@ This automatically:
 Override defaults by passing a configuration object:
 
 ```typescript
-// apps/todox/next.config.mjs
+// apps/web/next.config.mjs
 import { beepNextConfig } from "@beep/build-utils";
 
-const config = await beepNextConfig("@beep/todox", {
+const config = await beepNextConfig("@beep/web", {
   // Standard Next.js options
   reactCompiler: true,
   trailingSlash: false,

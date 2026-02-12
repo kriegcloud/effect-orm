@@ -1,4 +1,4 @@
-export { confirm, default as ConfirmProvider } from "./confirm.provider.tsx";
+export { confirm, default as ConfirmProvider } from "./ConfirmProvider";
 export type {
   ConfirmFunc,
   ConfirmOptions,
@@ -6,4 +6,4 @@ export type {
   ConfirmResult,
   ConfirmResultReason,
 } from "./types";
-export { useConfirmEffect, useConfirmHook } from "./use-confirm.hook.ts";
+export { useConfirm, useConfirmEffect } from "./useConfirm";

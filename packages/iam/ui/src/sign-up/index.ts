@@ -1,1 +1,1 @@
-export * from "./sign-up.view.tsx";
+export * from "./sign-up.view";

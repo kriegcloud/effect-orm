@@ -10,7 +10,7 @@ import * as Identifier from "./Identifier";
  *
  * @example
  * ```typescript
- * import { $I } from "@beep/identity/packages"
+ * import { $I } from "@beep/identity"
  *
  * const customId = $I.create("custom-package").make("CustomService")
  * ```
@@ -23,66 +23,46 @@ export const $I = Identifier.make("beep").$BeepId;
 const composers = $I.compose(
   "shared-ui",
   "shared-client",
-  "repo-cli",
-  "iam-server",
   "repo-scripts",
-  "todox",
-  "wrap",
-  "semantic-web",
+  "iam-server",
   "documents-tables",
   "ui",
+  "yjs",
+  "bsl",
   "invariant",
-  "build-utils",
-  "ui-spreadsheet",
-  "server",
   "web",
   "schema",
   "documents-domain",
+  "contract",
   "runtime-server",
   "iam-client",
-  "ui-editor",
   "iam-ui",
-  "shared-ai",
   "shared-server",
   "identity",
   "utils",
   "iam-domain",
   "runtime-client",
+  "scratchpad",
   "shared-tables",
+  "mock",
   "ui-core",
   "errors",
+  "types",
+  "build-utils",
   "documents-client",
   "documents-ui",
   "constants",
   "testkit",
   "tooling-utils",
+  "repo-cli",
+  "notes",
   "documents-server",
+  "scraper",
   "shared-domain",
   "db-admin",
+  "server",
   "iam-tables",
-  "customization-domain",
-  "customization-tables",
-  "customization-server",
-  "customization-client",
-  "customization-ui",
-  "comms-domain",
-  "comms-tables",
-  "comms-server",
-  "comms-client",
-  "comms-ui",
-  "calendar-domain",
-  "calendar-tables",
-  "calendar-server",
-  "calendar-client",
-  "calendar-ui",
-  "knowledge-domain",
-  "knowledge-tables",
-  "knowledge-client",
-  "knowledge-server",
-  "knowledge-ui",
-  "google-workspace-domain",
-  "google-workspace-client",
-  "google-workspace-server"
+  "lexical-schemas"
 );
 
 /**
@@ -90,7 +70,7 @@ const composers = $I.compose(
  *
  * @example
  * ```typescript
- * import { $SharedUiId } from "@beep/identity/packages"
+ * import { $SharedUiId } from "@beep/identity"
  *
  * const componentId = $SharedUiId.make("Button")
  * ```
@@ -105,7 +85,7 @@ export const $SharedUiId = composers.$SharedUiId;
  *
  * @example
  * ```typescript
- * import { $SharedClientId } from "@beep/identity/packages"
+ * import { $SharedClientId } from "@beep/identity"
  *
  * const contractId = $SharedClientId.make("ApiContract")
  * ```
@@ -120,7 +100,7 @@ export const $SharedClientId = composers.$SharedClientId;
  *
  * @example
  * ```typescript
- * import { $RepoScriptsId } from "@beep/identity/packages"
+ * import { $RepoScriptsId } from "@beep/identity"
  *
  * const scriptId = $RepoScriptsId.make("Bootstrap")
  * ```
@@ -135,7 +115,7 @@ export const $RepoScriptsId = composers.$RepoScriptsId;
  *
  * @example
  * ```typescript
- * import { $IamServerId } from "@beep/identity/packages"
+ * import { $IamServerId } from "@beep/identity"
  *
  * const repoId = $IamServerId.make("UserRepository")
  * ```
@@ -150,7 +130,7 @@ export const $IamServerId = composers.$IamServerId;
  *
  * @example
  * ```typescript
- * import { $DocumentsTablesId } from "@beep/identity/packages"
+ * import { $DocumentsTablesId } from "@beep/identity"
  *
  * const tableId = $DocumentsTablesId.make("DocumentsTable")
  * ```
@@ -165,7 +145,7 @@ export const $DocumentsTablesId = composers.$DocumentsTablesId;
  *
  * @example
  * ```typescript
- * import { $UiId } from "@beep/identity/packages"
+ * import { $UiId } from "@beep/identity"
  *
  * const componentId = $UiId.make("Card")
  * ```
@@ -180,7 +160,7 @@ export const $UiId = composers.$UiId;
  *
  * @example
  * ```typescript
- * import { $InvariantId } from "@beep/identity/packages"
+ * import { $InvariantId } from "@beep/identity"
  *
  * const errorId = $InvariantId.make("AssertionError")
  * ```
@@ -195,7 +175,7 @@ export const $InvariantId = composers.$InvariantId;
  *
  * @example
  * ```typescript
- * import { $WebId } from "@beep/identity/packages"
+ * import { $WebId } from "@beep/identity"
  *
  * const pageId = $WebId.make("HomePage")
  * ```
@@ -210,7 +190,7 @@ export const $WebId = composers.$WebId;
  *
  * @example
  * ```typescript
- * import { $SchemaId } from "@beep/identity/packages"
+ * import { $SchemaId } from "@beep/identity"
  *
  * const entityId = $SchemaId.make("TenantSchema")
  * ```
@@ -225,7 +205,7 @@ export const $SchemaId = composers.$SchemaId;
  *
  * @example
  * ```typescript
- * import { $DocumentsDomainId } from "@beep/identity/packages"
+ * import { $DocumentsDomainId } from "@beep/identity"
  *
  * const entityId = $DocumentsDomainId.make("Document")
  * ```
@@ -236,11 +216,26 @@ export const $SchemaId = composers.$SchemaId;
 export const $DocumentsDomainId = composers.$DocumentsDomainId;
 
 /**
+ * Identity composer for the `@beep/contract` namespace.
+ *
+ * @example
+ * ```typescript
+ * import { $ContractId } from "@beep/identity"
+ *
+ * const contractId = $ContractId.make("UserContract")
+ * ```
+ *
+ * @category symbols
+ * @since 0.1.0
+ */
+export const $ContractId = composers.$ContractId;
+
+/**
  * Identity composer for the `@beep/runtime-server` namespace.
  *
  * @example
  * ```typescript
- * import { $RuntimeServerId } from "@beep/identity/packages"
+ * import { $RuntimeServerId } from "@beep/identity"
  *
  * const runtimeId = $RuntimeServerId.make("ManagedRuntime")
  * ```
@@ -255,7 +250,7 @@ export const $RuntimeServerId = composers.$RuntimeServerId;
  *
  * @example
  * ```typescript
- * import { $IamClientId } from "@beep/identity/packages"
+ * import { $IamClientId } from "@beep/identity"
  *
  * const clientId = $IamClientId.make("AuthClient")
  * ```
@@ -270,7 +265,7 @@ export const $IamClientId = composers.$IamClientId;
  *
  * @example
  * ```typescript
- * import { $IamUiId } from "@beep/identity/packages"
+ * import { $IamUiId } from "@beep/identity"
  *
  * const componentId = $IamUiId.make("LoginForm")
  * ```
@@ -285,7 +280,7 @@ export const $IamUiId = composers.$IamUiId;
  *
  * @example
  * ```typescript
- * import { $SharedServerId } from "@beep/identity/packages"
+ * import { $SharedServerId } from "@beep/identity"
  *
  * const serviceId = $SharedServerId.make("DatabaseService")
  * ```
@@ -300,7 +295,7 @@ export const $SharedServerId = composers.$SharedServerId;
  *
  * @example
  * ```typescript
- * import { $IdentityId } from "@beep/identity/packages"
+ * import { $IdentityId } from "@beep/identity"
  *
  * const composerId = $IdentityId.make("TaggedComposer")
  * ```
@@ -315,7 +310,7 @@ export const $IdentityId = composers.$IdentityId;
  *
  * @example
  * ```typescript
- * import { $UtilsId } from "@beep/identity/packages"
+ * import { $UtilsId } from "@beep/identity"
  *
  * const utilId = $UtilsId.make("StringUtils")
  * ```
@@ -330,7 +325,7 @@ export const $UtilsId = composers.$UtilsId;
  *
  * @example
  * ```typescript
- * import { $IamDomainId } from "@beep/identity/packages"
+ * import { $IamDomainId } from "@beep/identity"
  *
  * const entityId = $IamDomainId.make("User")
  * ```
@@ -345,7 +340,7 @@ export const $IamDomainId = composers.$IamDomainId;
  *
  * @example
  * ```typescript
- * import { $RuntimeClientId } from "@beep/identity/packages"
+ * import { $RuntimeClientId } from "@beep/identity"
  *
  * const runtimeId = $RuntimeClientId.make("ClientRuntime")
  * ```
@@ -356,11 +351,26 @@ export const $IamDomainId = composers.$IamDomainId;
 export const $RuntimeClientId = composers.$RuntimeClientId;
 
 /**
+ * Identity composer for the `@beep/scratchpad` namespace.
+ *
+ * @example
+ * ```typescript
+ * import { $ScratchpadId } from "@beep/identity"
+ *
+ * const noteId = $ScratchpadId.make("Note")
+ * ```
+ *
+ * @category symbols
+ * @since 0.1.0
+ */
+export const $ScratchpadId = composers.$ScratchpadId;
+
+/**
  * Identity composer for the `@beep/shared-tables` namespace.
  *
  * @example
  * ```typescript
- * import { $SharedTablesId } from "@beep/identity/packages"
+ * import { $SharedTablesId } from "@beep/identity"
  *
  * const tableId = $SharedTablesId.make("AuditTable")
  * ```
@@ -371,11 +381,26 @@ export const $RuntimeClientId = composers.$RuntimeClientId;
 export const $SharedTablesId = composers.$SharedTablesId;
 
 /**
+ * Identity composer for the `@beep/mock` namespace.
+ *
+ * @example
+ * ```typescript
+ * import { $MockId } from "@beep/identity"
+ *
+ * const mockId = $MockId.make("MockUser")
+ * ```
+ *
+ * @category symbols
+ * @since 0.1.0
+ */
+export const $MockId = composers.$MockId;
+
+/**
  * Identity composer for the `@beep/ui-core` namespace.
  *
  * @example
  * ```typescript
- * import { $UiCoreId } from "@beep/identity/packages"
+ * import { $UiCoreId } from "@beep/identity"
  *
  * const themeId = $UiCoreId.make("Theme")
  * ```
@@ -390,7 +415,7 @@ export const $UiCoreId = composers.$UiCoreId;
  *
  * @example
  * ```typescript
- * import { $ErrorsId } from "@beep/identity/packages"
+ * import { $ErrorsId } from "@beep/identity"
  *
  * const errorId = $ErrorsId.make("ValidationError")
  * ```
@@ -401,11 +426,26 @@ export const $UiCoreId = composers.$UiCoreId;
 export const $ErrorsId = composers.$ErrorsId;
 
 /**
+ * Identity composer for the `@beep/types` namespace.
+ *
+ * @example
+ * ```typescript
+ * import { $TypesId } from "@beep/identity"
+ *
+ * const typeId = $TypesId.make("StringTypes")
+ * ```
+ *
+ * @category symbols
+ * @since 0.1.0
+ */
+export const $TypesId = composers.$TypesId;
+
+/**
  * Identity composer for the `@beep/build-utils` namespace.
  *
  * @example
  * ```typescript
- * import { $BuildUtilsId } from "@beep/identity/packages"
+ * import { $BuildUtilsId } from "@beep/identity"
  *
  * const utilId = $BuildUtilsId.make("Bundler")
  * ```
@@ -420,7 +460,7 @@ export const $BuildUtilsId = composers.$BuildUtilsId;
  *
  * @example
  * ```typescript
- * import { $DocumentsClientId } from "@beep/identity/packages"
+ * import { $DocumentsClientId } from "@beep/identity"
  *
  * const clientId = $DocumentsClientId.make("DocumentsClient")
  * ```
@@ -435,7 +475,7 @@ export const $DocumentsClientId = composers.$DocumentsClientId;
  *
  * @example
  * ```typescript
- * import { $DocumentsUiId } from "@beep/identity/packages"
+ * import { $DocumentsUiId } from "@beep/identity"
  *
  * const componentId = $DocumentsUiId.make("FileUploader")
  * ```
@@ -450,7 +490,7 @@ export const $DocumentsUiId = composers.$DocumentsUiId;
  *
  * @example
  * ```typescript
- * import { $ConstantsId } from "@beep/identity/packages"
+ * import { $ConstantsId } from "@beep/identity"
  *
  * const constantId = $ConstantsId.make("ApiRoutes")
  * ```
@@ -465,7 +505,7 @@ export const $ConstantsId = composers.$ConstantsId;
  *
  * @example
  * ```typescript
- * import { $TestkitId } from "@beep/identity/packages"
+ * import { $TestkitId } from "@beep/identity"
  *
  * const testId = $TestkitId.make("TestHelpers")
  * ```
@@ -480,7 +520,7 @@ export const $TestkitId = composers.$TestkitId;
  *
  * @example
  * ```typescript
- * import { $ToolingUtilsId } from "@beep/identity/packages"
+ * import { $ToolingUtilsId } from "@beep/identity"
  *
  * const utilId = $ToolingUtilsId.make("FsUtils")
  * ```
@@ -495,7 +535,7 @@ export const $ToolingUtilsId = composers.$ToolingUtilsId;
  *
  * @example
  * ```typescript
- * import { $RepoCliId } from "@beep/identity/packages"
+ * import { $RepoCliId } from "@beep/identity"
  *
  * const commandId = $RepoCliId.make("SyncCommand")
  * ```
@@ -506,11 +546,26 @@ export const $ToolingUtilsId = composers.$ToolingUtilsId;
 export const $RepoCliId = composers.$RepoCliId;
 
 /**
+ * Identity composer for the `@beep/notes` namespace.
+ *
+ * @example
+ * ```typescript
+ * import { $NotesId } from "@beep/identity"
+ *
+ * const noteId = $NotesId.make("Note")
+ * ```
+ *
+ * @category symbols
+ * @since 0.1.0
+ */
+export const $NotesId = composers.$NotesId;
+
+/**
  * Identity composer for the `@beep/documents-server` namespace.
  *
  * @example
  * ```typescript
- * import { $DocumentsServerId } from "@beep/identity/packages"
+ * import { $DocumentsServerId } from "@beep/identity"
  *
  * const serviceId = $DocumentsServerId.make("S3StorageService")
  * ```
@@ -521,11 +576,26 @@ export const $RepoCliId = composers.$RepoCliId;
 export const $DocumentsServerId = composers.$DocumentsServerId;
 
 /**
+ * Identity composer for the `@beep/scraper` namespace.
+ *
+ * @example
+ * ```typescript
+ * import { $ScraperId } from "@beep/identity"
+ *
+ * const scraperId = $ScraperId.make("WebScraper")
+ * ```
+ *
+ * @category symbols
+ * @since 0.1.0
+ */
+export const $ScraperId = composers.$ScraperId;
+
+/**
  * Identity composer for the `@beep/shared-domain` namespace.
  *
  * @example
  * ```typescript
- * import { $SharedDomainId } from "@beep/identity/packages"
+ * import { $SharedDomainId } from "@beep/identity"
  *
  * const entityId = $SharedDomainId.make("BaseEntity")
  * ```
@@ -540,7 +610,7 @@ export const $SharedDomainId = composers.$SharedDomainId;
  *
  * @example
  * ```typescript
- * import { $DbAdminId } from "@beep/identity/packages"
+ * import { $DbAdminId } from "@beep/identity"
  *
  * const migrationId = $DbAdminId.make("Migration")
  * ```
@@ -555,7 +625,7 @@ export const $DbAdminId = composers.$DbAdminId;
  *
  * @example
  * ```typescript
- * import { $ServerId } from "@beep/identity/packages"
+ * import { $ServerId } from "@beep/identity"
  *
  * const serverId = $ServerId.make("ApiServer")
  * ```
@@ -570,7 +640,7 @@ export const $ServerId = composers.$ServerId;
  *
  * @example
  * ```typescript
- * import { $IamTablesId } from "@beep/identity/packages"
+ * import { $IamTablesId } from "@beep/identity"
  *
  * const tableId = $IamTablesId.make("UsersTable")
  * ```
@@ -581,436 +651,19 @@ export const $ServerId = composers.$ServerId;
 export const $IamTablesId = composers.$IamTablesId;
 
 /**
- * Identity composer for the `@beep/customization-domain` namespace.
+ * Identity composer for the `@beep/lexical-schemas` namespace.
  *
  * @example
  * ```typescript
- * import { $CustomizationDomainId } from "@beep/identity/packages"
+ * import { $LexicalSchemasId } from "@beep/identity"
  *
- * const schemaId = $CustomizationDomainId.make("SchemaId")
+ * const schemaId = $LexicalSchemasId.make("SchemaId")
  * ```
  *
  * @category symbols
  * @since 0.1.0
  */
-export const $CustomizationDomainId = composers.$CustomizationDomainId;
+export const $LexicalSchemasId = composers.$LexicalSchemasId;
 
-/**
- * Identity composer for the `@beep/customization-client` namespace.
- *
- * @example
- * ```typescript
- * import { $CustomizationClientId } from "@beep/identity/packages"
- *
- * const schemaId = $CustomizationClientId.make("SchemaId")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CustomizationClientId = composers.$CustomizationClientId;
-
-/**
- * Identity composer for the `@beep/customization-server` namespace.
- *
- * @example
- * ```typescript
- * import { $CustomizationServerId } from "@beep/identity/packages"
- *
- * const schemaId = $CustomizationServerId.make("SchemaId")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CustomizationServerId = composers.$CustomizationServerId;
-
-/**
- * Identity composer for the `@beep/customization-tables` namespace.
- *
- * @example
- * ```typescript
- * import { $CustomizationTablesId } from "@beep/identity/packages"
- *
- * const schemaId = $CustomizationTablesId.make("SchemaId")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CustomizationTablesId = composers.$CustomizationTablesId;
-
-/**
- * Identity composer for the `@beep/customization-ui` namespace.
- *
- * @example
- * ```typescript
- * import { $CustomizationUiId } from "@beep/identity/packages"
- *
- * const schemaId = $CustomizationUiId.make("SchemaId")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CustomizationUiId = composers.$CustomizationUiId;
-
-/**
- * Identity composer for the `@beep/comms-domain` namespace.
- *
- * @example
- * ```typescript
- * import { $CommsDomainId } from "@beep/identity/packages"
- *
- * const schemaId = $CommsDomainId.make("SchemaId")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CommsDomainId = composers.$CommsDomainId;
-
-/**
- * Identity composer for the `@beep/comms-tables` namespace.
- *
- * @example
- * ```typescript
- * import { $CommsTablesId } from "@beep/identity/packages"
- *
- * const schemaId = $CommsTablesId.make("SchemaId")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CommsTablesId = composers.$CommsTablesId;
-
-/**
- * Identity composer for the `@beep/comms-server` namespace.
- *
- * @example
- * ```typescript
- * import { $CommsServerId } from "@beep/identity/packages"
- *
- * const schemaId = $CommsServerId.make("SchemaId")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CommsServerId = composers.$CommsServerId;
-
-/**
- * Identity composer for the `@beep/comms-client` namespace.
- *
- * @example
- * ```typescript
- * import { $CommsClientId } from "@beep/identity/packages"
- *
- * const schemaId = $CommsClientId.make("SchemaId")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CommsClientId = composers.$CommsClientId;
-
-/**
- * Identity composer for the `@beep/comms-ui` namespace.
- *
- * @example
- * ```typescript
- * import { $CommsUiId } from "@beep/identity/packages"
- *
- * const schemaId = $CommsUiId.make("SchemaId")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CommsUiId = composers.$CommsUiId;
-
-/**
- * Identity composer for the `@beep/todox` application.
- *
- * @example
- * ```typescript
- * import { $TodoxId } from "@beep/identity/packages"
- *
- * const schemaId = $TodoxId.make("SchemaId")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $TodoxId = composers.$TodoxId;
-
-/**
- * Identity composer for the `@beep/calendar-domain` namespace.
- *
- * @example
- * ```typescript
- * import { $CalendarDomainId } from "@beep/identity/packages"
- *
- * const entityId = $CalendarDomainId.make("Event")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CalendarDomainId = composers.$CalendarDomainId;
-
-/**
- * Identity composer for the `@beep/calendar-tables` namespace.
- *
- * @example
- * ```typescript
- * import { $CalendarTablesId } from "@beep/identity/packages"
- *
- * const tableId = $CalendarTablesId.make("EventsTable")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CalendarTablesId = composers.$CalendarTablesId;
-
-/**
- * Identity composer for the `@beep/calendar-server` namespace.
- *
- * @example
- * ```typescript
- * import { $CalendarServerId } from "@beep/identity/packages"
- *
- * const serviceId = $CalendarServerId.make("CalendarService")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CalendarServerId = composers.$CalendarServerId;
-
-/**
- * Identity composer for the `@beep/calendar-client` namespace.
- *
- * @example
- * ```typescript
- * import { $CalendarClientId } from "@beep/identity/packages"
- *
- * const clientId = $CalendarClientId.make("CalendarClient")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CalendarClientId = composers.$CalendarClientId;
-
-/**
- * Identity composer for the `@beep/calendar-ui` namespace.
- *
- * @example
- * ```typescript
- * import { $CalendarUiId } from "@beep/identity/packages"
- *
- * const componentId = $CalendarUiId.make("EventCard")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $CalendarUiId = composers.$CalendarUiId;
-
-/**
- * Identity composer for the `@beep/wrap` namespace.
- *
- * @example
- * ```typescript
- * import { $WrapId } from "@beep/identity/packages"
- *
- * const componentId = $WrapId.make("EventCard")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $WrapId = composers.$WrapId;
-
-/**
- * Identity composer for the `@beep/wrap` namespace.
- *
- * @example
- * ```typescript
- * import { $KnowledgeDomainId } from "@beep/identity/packages"
- *
- * const componentId = $KnowledgeDomainId.make("EventCard")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $KnowledgeDomainId = composers.$KnowledgeDomainId;
-
-/**
- * Identity composer for the `@beep/wrap` namespace.
- *
- * @example
- * ```typescript
- * import { $KnowledgeTablesId } from "@beep/identity/packages"
- *
- * const componentId = $KnowledgeTablesId.make("EventCard")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $KnowledgeTablesId = composers.$KnowledgeTablesId;
-
-/**
- * Identity composer for the `@beep/wrap` namespace.
- *
- * @example
- * ```typescript
- * import { $KnowledgeClientId } from "@beep/identity/packages"
- *
- * const componentId = $KnowledgeClientId.make("EventCard")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $KnowledgeClientId = composers.$KnowledgeClientId;
-
-/**
- * Identity composer for the `@beep/wrap` namespace.
- *
- * @example
- * ```typescript
- * import { $KnowledgeServerId } from "@beep/identity/packages"
- *
- * const componentId = $KnowledgeServerId.make("EventCard")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $KnowledgeServerId = composers.$KnowledgeServerId;
-
-/**
- * Identity composer for the `@beep/wrap` namespace.
- *
- * @example
- * ```typescript
- * import { $KnowledgeUiId } from "@beep/identity/packages"
- *
- * const componentId = $KnowledgeUiId.make("EventCard")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $KnowledgeUiId = composers.$KnowledgeUiId;
-
-/**
- * Identity composer for the `@beep/wrap` namespace.
- *
- * @example
- * ```typescript
- * import { $SharedAiId } from "@beep/identity/packages"
- *
- * const componentId = $SharedAiId.make("EventCard")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $SharedAiId = composers.$SharedAiId;
-
-/**
- * Identity composer for the `@beep/wrap` namespace.
- *
- * @example
- * ```typescript
- * import { $UiSpreadsheetId } from "@beep/identity/packages"
- *
- * const componentId = $UiSpreadsheetId.make("EventCard")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $UISpreadsheetId = composers.$UiSpreadsheetId;
-
-/**
- * Identity composer for the `@beep/wrap` namespace.
- *
- * @example
- * ```typescript
- * import { $UiEditorId } from "@beep/identity/packages"
- *
- * const componentId = $UiEditorId.make("EventCard")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $UiEditorId = composers.$UiEditorId;
-
-/**
- * Identity composer for the `@beep/google-workspace-domain` namespace.
- *
- * @example
- * ```typescript
- * import { $GoogleWorkspaceDomainId } from "@beep/identity/packages"
- *
- * const errorId = $GoogleWorkspaceDomainId.make("GoogleApiError")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $GoogleWorkspaceDomainId = composers.$GoogleWorkspaceDomainId;
-
-/**
- * Identity composer for the `@beep/google-workspace-client` namespace.
- *
- * @example
- * ```typescript
- * import { $GoogleWorkspaceClientId } from "@beep/identity/packages"
- *
- * const clientId = $GoogleWorkspaceClientId.make("GmailClient")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $GoogleWorkspaceClientId = composers.$GoogleWorkspaceClientId;
-
-/**
- * Identity composer for the `@beep/google-workspace-server` namespace.
- *
- * @example
- * ```typescript
- * import { $GoogleWorkspaceServerId } from "@beep/identity/packages"
- *
- * const serviceId = $GoogleWorkspaceServerId.make("GmailService")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $GoogleWorkspaceServerId = composers.$GoogleWorkspaceServerId;
-
-/**
- * Identity composer for the `@beep/semantic-web` namespace.
- *
- * @example
- * ```typescript
- * import { $SemanticWebId } from "@beep/identity/packages"
- *
- * const serviceId = $SemanticWebId.make("OWL")
- * ```
- *
- * @category symbols
- * @since 0.1.0
- */
-export const $SemanticWebId = composers.$SemanticWebId;
+export const $YjsId = composers.$YjsId;
+export const $BslId = composers.$BslId;

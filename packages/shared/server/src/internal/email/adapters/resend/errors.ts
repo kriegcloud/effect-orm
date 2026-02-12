@@ -41,10 +41,9 @@ export class ResendError extends S.TaggedError<ResendError>($I`ResendError`)("Re
   cause: S.Defect,
   message: S.optional(S.String),
   name: S.optional(ResendErrorCode),
-  statusCode: S.optionalWith(S.Number, { nullable: true }),
+  statusCode: S.optional(S.NullOr(S.Number)),
   payload: S.Unknown,
 }) {
-  // biome-ignore lint/suspicious/noExplicitAny: error payload can be any type
   static readonly new = (cause: unknown, payload?: any) => {
     if (isResendError(cause)) {
       return new ResendError({

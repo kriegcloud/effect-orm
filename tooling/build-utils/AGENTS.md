@@ -1,7 +1,7 @@
 # @beep/build-utils Agent Guide
 
 ## Purpose & Fit
-- Provides Next.js configuration utilities and build-time helpers for monorepo Next.js applications (e.g. `apps/todox`, `apps/marketing`)
+- Provides Next.js configuration utilities and build-time helpers for the web application
 - Wraps security headers, PWA integration, MDX support, and bundle analysis into composable configuration builders
 - Effect-based configuration resolution with schema validation
 - Centralizes build-time tooling to maintain consistency across Next.js builds
@@ -31,7 +31,7 @@
 - **`src/secure-headers/`** — Security header type definitions
 
 ## Usage Snapshots
-- `apps/todox/next.config.mjs` — Uses `beepNextConfig` to build production configuration
+- `apps/web/next.config.ts` — Uses `createNextConfig` to build production configuration
 - PWA enabled conditionally via environment variables
 - Bundle analyzer activated with `ANALYZE=true` flag
 - Security headers applied automatically in production builds
@@ -52,14 +52,14 @@
 import { beepNextConfig } from "@beep/build-utils";
 
 // Basic Next.js config (minimal usage - all defaults applied)
-export default beepNextConfig("@beep/todox");
+export default beepNextConfig("@beep/web");
 ```
 
 ```typescript
 import { beepNextConfig } from "@beep/build-utils";
 
 // Advanced Next.js config with custom options
-const nextConfig = await beepNextConfig("@beep/todox", {
+const nextConfig = await beepNextConfig("@beep/web", {
   reactCompiler: true,
   headers: {
     contentSecurityPolicy: {
@@ -102,7 +102,7 @@ const configWithPWA = withPWA({
 // To customize security headers, pass them via the headers option:
 import { beepNextConfig } from "@beep/build-utils";
 
-export default beepNextConfig("@beep/todox", {
+export default beepNextConfig("@beep/web", {
   headers: {
     contentSecurityPolicy: {
       directives: {
@@ -117,18 +117,15 @@ export default beepNextConfig("@beep/todox", {
 
 ## Dependencies
 
-| Package | Purpose |
-|---------|---------|
-| `@beep/tooling-utils` | Repo introspection (FsUtils, findRepoRoot, buildRepoDependencyIndex, PackageJson schema) |
-| `effect` | Core Effect runtime |
-| `@effect/platform` | Platform utilities for Effect |
-| `@effect/platform-node` | Node platform integration |
-| `next` | Next.js framework |
-| `workbox-webpack-plugin` | Service worker generation for PWA |
-| `workbox-build` | PWA build tooling |
-| `@next/mdx` | MDX support for documentation pages |
-| `@next/bundle-analyzer` | Webpack bundle analysis |
-| `webpack` | Build tooling and configuration |
+- `@beep/tooling-utils` — Filesystem utilities for repo operations
+- `@beep/identity` — Package identity
+- `@beep/schema` — Schema validation
+- `next` — Next.js framework
+- `workbox-webpack-plugin` — Service worker generation
+- `workbox-build` — PWA build tooling
+- `@next/mdx` — MDX support
+- `@next/bundle-analyzer` — Bundle analysis
+- `webpack` — Build tooling
 
 ## Verifications
 - `bun run lint --filter @beep/build-utils`

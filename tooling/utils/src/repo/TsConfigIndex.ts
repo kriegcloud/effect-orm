@@ -57,10 +57,12 @@ export const collectTsConfigPaths = Effect.gen(function* () {
   for (const rootTsConfig of [rootTsConfigPath, rootBuildTsConfigPath, rootBaseTsConfigPath]) {
     const exists = yield* fs.exists(rootTsConfig);
     if (!exists) {
-      return yield* new NoSuchFileError({
-        path: rootTsConfig,
-        message: "[collectTsConfigPaths] Invalid file path",
-      });
+      return yield* Effect.fail(
+        new NoSuchFileError({
+          path: rootTsConfig,
+          message: "[collectTsConfigPaths] Invalid file path",
+        })
+      );
     }
   }
 
@@ -77,10 +79,12 @@ export const collectTsConfigPaths = Effect.gen(function* () {
 
     const baseExists = yield* fs.exists(baseTsConfigPath);
     if (!baseExists) {
-      return yield* new NoSuchFileError({
-        path: baseTsConfigPath,
-        message: "[collectTsConfigPaths] Invalid file path",
-      });
+      return yield* Effect.fail(
+        new NoSuchFileError({
+          path: baseTsConfigPath,
+          message: "[collectTsConfigPaths] Invalid file path",
+        })
+      );
     }
 
     const optionalConfigs = A.make(

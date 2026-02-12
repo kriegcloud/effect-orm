@@ -11,9 +11,8 @@ import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
 import * as S from "effect/Schema";
 
-effect(
-  "record helpers extract keys, values, and reverse entries safely",
-  Effect.fn(function* () {
+effect("record helpers extract keys, values, and reverse entries safely", () =>
+  Effect.gen(function* () {
     const locales = { en: "English", es: "Español" } as const;
     const keys = recordKeys(locales);
     const values = recordStringValues(locales);
@@ -28,9 +27,8 @@ effect(
   })
 );
 
-effect(
-  "record merge respects undefined and unsafe properties",
-  Effect.fn(function* () {
+effect("record merge respects undefined and unsafe properties", () =>
+  Effect.gen(function* () {
     const target = { nested: { count: 1 }, list: [1, { value: 1 }], keep: "kept" } as const;
     const source = {
       nested: { extra: 2 },
@@ -50,18 +48,16 @@ effect(
   })
 );
 
-effect(
-  "record merge creates arrays when the target slot is not an array",
-  Effect.fn(function* () {
+effect("record merge creates arrays when the target slot is not an array", () =>
+  Effect.gen(function* () {
     const merged = merge({ items: { stale: true } } as Record<string, unknown>, { items: [1, 2] });
 
     expect(merged.items).toEqual([1, 2]);
   })
 );
 
-effect(
-  "struct utilities return non-empty collections and throw on empties",
-  Effect.fn(function* () {
+effect("struct utilities return non-empty collections and throw on empties", () =>
+  Effect.gen(function* () {
     const fields = { id: S.String, age: S.Number };
 
     const keys = structKeys(fields);
@@ -84,9 +80,8 @@ effect(
   })
 );
 
-effect(
-  "modelFieldKeys asserts presence of fields",
-  Effect.fn(function* () {
+effect("modelFieldKeys asserts presence of fields", () =>
+  Effect.gen(function* () {
     const model = { fields: { id: {}, name: {} } } as const;
     const keys = modelFieldKeys(model);
 
@@ -95,9 +90,8 @@ effect(
   })
 );
 
-effect(
-  "getAt reads nested paths and defends against forbidden keys",
-  Effect.fn(function* () {
+effect("getAt reads nested paths and defends against forbidden keys", () =>
+  Effect.gen(function* () {
     const payload = { items: [{ product: { name: "Widget" } }], empty: null };
 
     const found = getAt(payload, "items[0].product.name");
@@ -110,9 +104,8 @@ effect(
   })
 );
 
-effect(
-  "isNonEmptyRecordWithNonEmptyStringKeys validates shape",
-  Effect.fn(function* () {
+effect("isNonEmptyRecordWithNonEmptyStringKeys validates shape", () =>
+  Effect.gen(function* () {
     const valid = { foo: 1 } as const;
     const invalid = {} as Record<string, number>;
 

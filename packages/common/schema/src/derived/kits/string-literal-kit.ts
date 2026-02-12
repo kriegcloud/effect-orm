@@ -67,19 +67,6 @@ type TaggedMembersResult<Literals extends LiteralsType, D extends string> = {
   readonly Members: TaggedMembersMap<Literals, D>;
   readonly composer: StructComposer<Literals, D>;
 };
-// type Composer = {
-//           readonly [K in Literals[number]]: <Fields extends S.Struct.Fields>(fields: Fields) => DiscriminatedStruct.Schema<D, K, Fields>
-//         }
-//         const structFactory = DiscriminatedStruct.make(discriminator)
-//         const composerFn = F.flow(
-//           <Tag extends Literals[number]>(tag: Tag) => <Fields extends S.Struct.Fields>(fields: Fields) =>
-//             structFactory(tag, fields)
-//         )
-//         const composer: Composer = F.pipe(
-//           literals,
-//           ArrayUtils.NonEmptyReadonly.mapNonEmpty((lit) => [lit, composerFn(lit)]),
-//           A.reduce({} as Composer, (acc, [key, value]) => ({ ...acc, [key]: value }))
-//         )
 
 /**
  * Composable struct factory with support for default fields.
@@ -110,25 +97,21 @@ type TaggedMembersResult<Literals extends LiteralsType, D extends string> = {
  * @since 0.1.0
  * @category Derived/Kits
  */
-export type StructComposer<Literals extends LiteralsType, D extends string, Defaults extends S.Struct.Fields = {}> =
+export type StructComposer<Literals extends LiteralsType, D extends string, Defaults extends S.Struct.Fields = {}> = {
   /**
    * Call with default fields to create a new composer with those defaults baked in.
    */
-  (<const DefaultFields extends S.Struct.Fields>(
+  <const DefaultFields extends S.Struct.Fields>(
     defaultFields: DefaultFields
-  ) => StructComposer<Literals, D, Defaults & DefaultFields>) & {
-    /**
-     * Method accessors for each literal - merges defaults with new fields.
-     * Supports an optional rest parameter of index signature records.
-     */
-    readonly [K in Literals[number]]: {
-      <Fields extends S.Struct.Fields, const Records extends S.IndexSignature.NonEmptyRecords>(
-        fields: Fields,
-        ...records: Records
-      ): DiscriminatedStruct.SchemaWithRecords<D, K, Defaults & Fields, Records>;
-      <Fields extends S.Struct.Fields>(fields: Fields): DiscriminatedStruct.Schema<D, K, Defaults & Fields>;
-    };
-  };
+  ): StructComposer<Literals, D, Defaults & DefaultFields>;
+} & {
+  /**
+   * Method accessors for each literal - merges defaults with new fields.
+   */
+  readonly [K in Literals[number]]: <Fields extends S.Struct.Fields>(
+    fields: Fields
+  ) => DiscriminatedStruct.Schema<D, K, Defaults & Fields>;
+};
 
 /**
  * Creates a callable struct composer with support for default fields.
@@ -156,12 +139,12 @@ const makeComposer = <
 ): StructComposer<Literals, D, Defaults> => {
   const structFactory = DiscriminatedStruct.make(discriminator);
 
-  // Create literal methods - each merges defaults with new fields (and optional records)
+  // Create literal methods - each merges defaults with new fields
   const composerMethods = F.pipe(
     literals,
     ArrayUtils.NonEmptyReadonly.mapNonEmpty((lit) => {
-      const method = (fields: S.Struct.Fields, ...records: S.IndexSignature.Records) =>
-        (structFactory as UnsafeTypes.UnsafeAny)(lit, mergeFields(defaults, fields), ...records);
+      const method = <Fields extends S.Struct.Fields>(fields: Fields) =>
+        structFactory(lit, mergeFields(defaults, fields));
       return [lit, method] as const;
     }),
     A.reduce({} as Record<string, unknown>, (acc, [key, method]) => ({

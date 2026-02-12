@@ -1,7 +1,6 @@
 import * as BrowserRuntime from "@effect/platform-browser/BrowserRuntime";
 import * as BrowserWorkerRunner from "@effect/platform-browser/BrowserWorkerRunner";
 import * as RpcServer from "@effect/rpc/RpcServer";
-import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { FilterError, WorkerRpc } from "./worker-rpc";
@@ -21,35 +20,37 @@ const Live = WorkerRpc.toLayer(
     yield* Effect.logInfo("Worker started");
 
     return {
-      filterData: Effect.fnUntraced(function* (req) {
-        yield* Effect.logInfo(
-          `Worker received request to filter ${req.data.length} items with threshold ${req.threshold}`
-        );
+      filterData: (req) =>
+        Effect.gen(function* () {
+          yield* Effect.logInfo(
+            `Worker received request to filter ${req.data.length} items with threshold ${req.threshold}`
+          );
 
-        yield* Effect.sleep("3 seconds");
+          yield* Effect.sleep("3 seconds");
 
-        if (req.threshold < 0) {
-          yield* Effect.logError("Worker received invalid threshold");
-          return yield* new FilterError({ message: "Threshold cannot be negative" });
-        }
-
-        const filtered = A.filter(req.data, (n) => n > req.threshold);
-        yield* Effect.logInfo(`Worker finished filtering. Returning ${filtered.length} items.`);
-        return filtered;
-      }),
-      calculatePrimes: Effect.fnUntraced(function* ({ upperBound }) {
-        yield* Effect.logInfo(`Worker received request to calculate primes up to ${upperBound}`);
-
-        let count = 0;
-        for (let i = 2; i <= upperBound; i++) {
-          if (isPrime(i)) {
-            count += 1;
+          if (req.threshold < 0) {
+            yield* Effect.logError("Worker received invalid threshold");
+            return yield* new FilterError({ message: "Threshold cannot be negative" });
           }
-        }
 
-        yield* Effect.logInfo(`Worker finished calculating primes. Found ${count} primes.`);
-        return count;
-      }),
+          const filtered = req.data.filter((n) => n > req.threshold);
+          yield* Effect.logInfo(`Worker finished filtering. Returning ${filtered.length} items.`);
+          return filtered;
+        }),
+      calculatePrimes: ({ upperBound }) =>
+        Effect.gen(function* () {
+          yield* Effect.logInfo(`Worker received request to calculate primes up to ${upperBound}`);
+
+          let count = 0;
+          for (let i = 2; i <= upperBound; i++) {
+            if (isPrime(i)) {
+              count += 1;
+            }
+          }
+
+          yield* Effect.logInfo(`Worker finished calculating primes. Found ${count} primes.`);
+          return count;
+        }),
     };
   })
 );

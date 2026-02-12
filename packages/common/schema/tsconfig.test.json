@@ -6,19 +6,19 @@
       "path": "tsconfig.src.json"
     },
     {
-      "path": "../../../packages/common/invariant"
+      "path": "../types/tsconfig.build.json"
     },
     {
-      "path": "../../../tooling/testkit"
+      "path": "../invariant/tsconfig.build.json"
     },
     {
-      "path": "../../../packages/common/types"
+      "path": "../utils/tsconfig.build.json"
     },
     {
-      "path": "../../../packages/common/identity"
+      "path": "../identity/tsconfig.build.json"
     },
     {
-      "path": "../../../packages/common/utils"
+      "path": "../../../tooling/testkit/tsconfig.build.json"
     }
   ],
   "compilerOptions": {

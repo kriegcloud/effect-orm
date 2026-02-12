@@ -15,13 +15,13 @@ import * as _Struct from "effect/Struct";
 const $I = $SchemaId.create("core/VariantSchema");
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category type ids
  */
 export const TypeId: unique symbol = Symbol.for($I`TypeId`);
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category type ids
  */
 export type TypeId = typeof TypeId;
@@ -29,7 +29,7 @@ export type TypeId = typeof TypeId;
 const cacheSymbol = Symbol.for($I`cache`);
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category models
  */
 export interface Struct<in out A extends Field.Fields> extends Pipeable.Pipeable {
@@ -39,37 +39,32 @@ export interface Struct<in out A extends Field.Fields> extends Pipeable.Pipeable
 }
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category guards
  */
-export const isStruct = (u: unknown): u is Struct<UnsafeTypes.UnsafeAny> => P.hasProperty(u, TypeId);
+export const isStruct = (u: unknown): u is Struct<any> => P.hasProperty(u, TypeId);
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category models
  */
 export declare namespace Struct {
   /**
-   * @since 0.1.0
+   * @since 1.0.0
    * @category models
    */
-  export type Any = { readonly [TypeId]: UnsafeTypes.UnsafeAny };
+  export type Any = { readonly [TypeId]: any };
 
   /**
-   * @since 0.1.0
+   * @since 1.0.0
    * @category models
    */
   export type Fields = {
-    readonly [key: string]:
-      | S.Schema.All
-      | S.PropertySignature.All
-      | Field<UnsafeTypes.UnsafeAny>
-      | Struct<UnsafeTypes.UnsafeAny>
-      | undefined;
+    readonly [key: string]: S.Schema.All | S.PropertySignature.All | Field<any> | Struct<any> | undefined;
   };
 
   /**
-   * @since 0.1.0
+   * @since 1.0.0
    * @category models
    */
   export type Validate<A, Variant extends string> = {
@@ -84,19 +79,19 @@ export declare namespace Struct {
 }
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category type ids
  */
 export const FieldTypeId: unique symbol = Symbol.for($I`Field`);
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category type ids
  */
 export type FieldTypeId = typeof FieldTypeId;
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category models
  */
 export interface Field<in out A extends Field.Config> extends Pipeable.Pipeable {
@@ -105,30 +100,30 @@ export interface Field<in out A extends Field.Config> extends Pipeable.Pipeable 
 }
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category guards
  */
-export const isField = (u: unknown): u is Field<UnsafeTypes.UnsafeAny> => P.hasProperty(u, FieldTypeId);
+export const isField = (u: unknown): u is Field<any> => P.hasProperty(u, FieldTypeId);
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category models
  */
 export declare namespace Field {
   /**
-   * @since 0.1.0
+   * @since 1.0.0
    * @category models
    */
   export type Any = { readonly [FieldTypeId]: FieldTypeId };
 
   /**
-   * @since 0.1.0
+   * @since 1.0.0
    * @category models
    */
   type ValueAny = S.Schema.All | S.PropertySignature.All;
 
   /**
-   * @since 0.1.0
+   * @since 1.0.0
    * @category models
    */
   export type Config = {
@@ -136,7 +131,7 @@ export declare namespace Field {
   };
 
   /**
-   * @since 0.1.0
+   * @since 1.0.0
    * @category models
    */
   export type ConfigWithKeys<K extends string> = {
@@ -144,21 +139,16 @@ export declare namespace Field {
   };
 
   /**
-   * @since 0.1.0
+   * @since 1.0.0
    * @category models
    */
   export type Fields = {
-    readonly [key: string]:
-      | S.Schema.All
-      | S.PropertySignature.All
-      | Field<UnsafeTypes.UnsafeAny>
-      | Struct<UnsafeTypes.UnsafeAny>
-      | undefined;
+    readonly [key: string]: S.Schema.All | S.PropertySignature.All | Field<any> | Struct<any> | undefined;
   };
 }
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category extractors
  */
 export type ExtractFields<V extends string, Fields extends Struct.Fields, IsDefault = false> = {
@@ -178,12 +168,10 @@ export type ExtractFields<V extends string, Fields extends Struct.Fields, IsDefa
 };
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category extractors
  */
-export type Extract<V extends string, A extends Struct<UnsafeTypes.UnsafeAny>, IsDefault = false> = [A] extends [
-  Struct<infer Fields>,
-]
+export type Extract<V extends string, A extends Struct<any>, IsDefault = false> = [A] extends [Struct<infer Fields>]
   ? IsDefault extends true
     ? [A] extends [S.Schema.Any]
       ? A
@@ -197,8 +185,8 @@ const extract: {
     options?: {
       readonly isDefault?: IsDefault | undefined;
     }
-  ): <A extends Struct<UnsafeTypes.UnsafeAny>>(self: A) => Extract<V, A, IsDefault>;
-  <V extends string, A extends Struct<UnsafeTypes.UnsafeAny>, const IsDefault extends boolean = false>(
+  ): <A extends Struct<any>>(self: A) => Extract<V, A, IsDefault>;
+  <V extends string, A extends Struct<any>, const IsDefault extends boolean = false>(
     self: A,
     variant: V,
     options?: {
@@ -207,7 +195,7 @@ const extract: {
   ): Extract<V, A, IsDefault>;
 } = F.dual(
   (args) => isStruct(args[0]),
-  <V extends string, A extends Struct<UnsafeTypes.UnsafeAny>>(
+  <V extends string, A extends Struct<any>>(
     self: A,
     variant: V,
     options?: {
@@ -217,9 +205,9 @@ const extract: {
     const cache = self[cacheSymbol] ?? (self[cacheSymbol] = {});
     const cacheKey = options?.isDefault === true ? "__default" : variant;
     if (cache[cacheKey] !== undefined) {
-      return cache[cacheKey] as UnsafeTypes.UnsafeAny;
+      return cache[cacheKey] as any;
     }
-    const fields: Record<string, UnsafeTypes.UnsafeAny> = {};
+    const fields: Record<string, any> = {};
     for (const key of _Struct.keys(self[TypeId])) {
       const value = self[TypeId][key];
       if (TypeId in value) {
@@ -236,22 +224,22 @@ const extract: {
         fields[key] = value;
       }
     }
-    return (cache[cacheKey] = S.Struct(fields) as UnsafeTypes.UnsafeAny);
+    return (cache[cacheKey] = S.Struct(fields) as any);
   }
 );
 
 /**
  * @category accessors
- * @since 0.1.0
+ * @since 1.0.0
  */
-export const fields = <A extends Struct<UnsafeTypes.UnsafeAny>>(self: A): A[TypeId] => self[TypeId];
+export const fields = <A extends Struct<any>>(self: A): A[TypeId] => self[TypeId];
 
 type RequiredKeys<T> = {
   [K in keyof T]-?: {} extends Pick<T, K> ? never : K;
 }[keyof T];
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category models
  */
 export interface Class<Self, Fields extends Struct.Fields, SchemaFields extends S.Struct.Fields, A, I, R, C>
@@ -266,7 +254,7 @@ export interface Class<Self, Fields extends Struct.Fields, SchemaFields extends 
 
   readonly ast: AST.Transformation;
 
-  make<Args extends Array<UnsafeTypes.UnsafeAny>, X>(this: { new (...args: Args): X }, ...args: Args): X;
+  make<Args extends Array<any>, X>(this: { new (...args: Args): X }, ...args: Args): X;
 
   annotations(annotations: S.Annotations.Schema<Self>): S.SchemaClass<Self, I, R>;
 
@@ -288,24 +276,24 @@ type MissingSelfGeneric<Params extends string = ""> =
   `Missing \`Self\` generic - use \`class Self extends Class<Self>()(${Params}{ ... })\``;
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category models
  */
-export interface Union<Members extends ReadonlyArray<Struct<UnsafeTypes.UnsafeAny>>>
+export interface Union<Members extends ReadonlyArray<Struct<any>>>
   extends S.Union<{
     readonly [K in keyof Members]: [Members[K]] extends [S.Schema.All] ? Members[K] : never;
   }> {}
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category models
  */
 export declare namespace Union {
   /**
-   * @since 0.1.0
+   * @since 1.0.0
    * @category models
    */
-  export type Variants<Members extends ReadonlyArray<Struct<UnsafeTypes.UnsafeAny>>, Variants extends string> = {
+  export type Variants<Members extends ReadonlyArray<Struct<any>>, Variants extends string> = {
     readonly [Variant in Variants]: S.Union<{
       [K in keyof Members]: Extract<Variant, Members[K]>;
     }>;
@@ -313,38 +301,37 @@ export declare namespace Union {
 }
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category models
  */
 export interface fromKey<S extends S.Schema.All, Key extends string>
   extends S.PropertySignature<":", S.Schema.Type<S>, Key, ":", S.Schema.Encoded<S>, false, S.Schema.Context<S>> {}
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category models
  */
 export declare namespace fromKey {
   /**
-   * @since 0.1.0
+   * @since 1.0.0
    */
-  export type Rename<S, Key extends string> =
-    S extends S.PropertySignature<
-      infer _TypeToken,
-      infer _Type,
-      infer _Key,
-      infer _EncodedToken,
-      infer _Encoded,
-      infer _HasDefault,
-      infer _R
-    >
-      ? S.PropertySignature<_TypeToken, _Type, Key, _EncodedToken, _Encoded, _HasDefault, _R>
-      : S extends S.Schema.All
-        ? fromKey<S, Key>
-        : never;
+  export type Rename<S, Key extends string> = S extends S.PropertySignature<
+    infer _TypeToken,
+    infer _Type,
+    infer _Key,
+    infer _EncodedToken,
+    infer _Encoded,
+    infer _HasDefault,
+    infer _R
+  >
+    ? S.PropertySignature<_TypeToken, _Type, Key, _EncodedToken, _Encoded, _HasDefault, _R>
+    : S extends S.Schema.All
+      ? fromKey<S, Key>
+      : never;
 }
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category constructors
  */
 export const make = <const Variants extends ReadonlyArray<string>, const Default extends Variants[number]>(options: {
@@ -365,7 +352,7 @@ export const make = <const Variants extends ReadonlyArray<string>, const Default
   ) => Field<{ readonly [K in Exclude<Variants[number], Keys[number]>]: S }>;
   readonly fieldEvolve: {
     <
-      Self extends Field<UnsafeTypes.UnsafeAny> | Field.ValueAny,
+      Self extends Field<any> | Field.ValueAny,
       const Mapping extends Self extends Field<infer S>
         ? { readonly [K in keyof S]?: (variant: S[K]) => Field.ValueAny }
         : { readonly [K in Variants[number]]?: (variant: Self) => Field.ValueAny },
@@ -375,21 +362,21 @@ export const make = <const Variants extends ReadonlyArray<string>, const Default
       Self extends Field<infer S>
         ? {
             readonly [K in keyof S]: K extends keyof Mapping
-              ? Mapping[K] extends (arg: UnsafeTypes.UnsafeAny) => UnsafeTypes.UnsafeAny
+              ? Mapping[K] extends (arg: any) => any
                 ? ReturnType<Mapping[K]>
                 : S[K]
               : S[K];
           }
         : {
             readonly [K in Variants[number]]: K extends keyof Mapping
-              ? Mapping[K] extends (arg: UnsafeTypes.UnsafeAny) => UnsafeTypes.UnsafeAny
+              ? Mapping[K] extends (arg: any) => any
                 ? ReturnType<Mapping[K]>
                 : Self
               : Self;
           }
     >;
     <
-      Self extends Field<UnsafeTypes.UnsafeAny> | Field.ValueAny,
+      Self extends Field<any> | Field.ValueAny,
       const Mapping extends Self extends Field<infer S>
         ? {
             readonly [K in keyof S]?: (variant: S[K]) => Field.ValueAny;
@@ -402,14 +389,14 @@ export const make = <const Variants extends ReadonlyArray<string>, const Default
       Self extends Field<infer S>
         ? {
             readonly [K in keyof S]: K extends keyof Mapping
-              ? Mapping[K] extends (arg: UnsafeTypes.UnsafeAny) => UnsafeTypes.UnsafeAny
+              ? Mapping[K] extends (arg: any) => any
                 ? ReturnType<Mapping[K]>
                 : S[K]
               : S[K];
           }
         : {
             readonly [K in Variants[number]]: K extends keyof Mapping
-              ? Mapping[K] extends (arg: UnsafeTypes.UnsafeAny) => UnsafeTypes.UnsafeAny
+              ? Mapping[K] extends (arg: any) => any
                 ? ReturnType<Mapping[K]>
                 : Self
               : Self;
@@ -418,7 +405,7 @@ export const make = <const Variants extends ReadonlyArray<string>, const Default
   };
   readonly fieldFromKey: {
     <
-      Self extends Field<UnsafeTypes.UnsafeAny> | Field.ValueAny,
+      Self extends Field<any> | Field.ValueAny,
       const Mapping extends Self extends Field<infer S>
         ? { readonly [K in keyof S]?: string }
         : { readonly [K in Variants[number]]?: string },
@@ -442,7 +429,7 @@ export const make = <const Variants extends ReadonlyArray<string>, const Default
           }
     >;
     <
-      Self extends Field<UnsafeTypes.UnsafeAny> | Field.ValueAny,
+      Self extends Field<any> | Field.ValueAny,
       const Mapping extends Self extends Field<infer S>
         ? { readonly [K in keyof S]?: string }
         : { readonly [K in Variants[number]]?: string },
@@ -477,14 +464,14 @@ export const make = <const Variants extends ReadonlyArray<string>, const Default
     : ClassFromFields<Self, Fields, ExtractFields<Default, Fields, true>> & {
         readonly [V in Variants[number]]: Extract<V, Struct<Fields>>;
       };
-  readonly Union: <const Members extends ReadonlyArray<Struct<UnsafeTypes.UnsafeAny>>>(
+  readonly Union: <const Members extends ReadonlyArray<Struct<any>>>(
     ...members: Members
   ) => Union<Members> & Union.Variants<Members, Variants[number]>;
   readonly extract: {
     <V extends Variants[number]>(
       variant: V
-    ): <A extends Struct<UnsafeTypes.UnsafeAny>>(self: A) => Extract<V, A, V extends Default ? true : false>;
-    <V extends Variants[number], A extends Struct<UnsafeTypes.UnsafeAny>>(
+    ): <A extends Struct<any>>(self: A) => Extract<V, A, V extends Default ? true : false>;
+    <V extends Variants[number], A extends Struct<any>>(
       self: A,
       variant: V
     ): Extract<V, A, V extends Default ? true : false>;
@@ -497,10 +484,7 @@ export const make = <const Variants extends ReadonlyArray<string>, const Default
         isDefault: true,
       });
 
-      class Base extends S.Class<Base>(identifier)(
-        schema.fields,
-        annotations as unknown as S.Annotations.Schema<Base>
-      ) {
+      class Base extends S.Class<UnsafeTypes.UnsafeAny>(identifier)(schema.fields, annotations) {
         static [TypeId] = fields;
       }
       for (const variant of options.variants) {
@@ -534,15 +518,15 @@ export const make = <const Variants extends ReadonlyArray<string>, const Default
       return Field(obj);
     };
   }
-  function UnionVariants(...members: ReadonlyArray<Struct<UnsafeTypes.UnsafeAny>>) {
+  function UnionVariants(...members: ReadonlyArray<Struct<any>>) {
     return Union(members, options.variants);
   }
   const fieldEvolve = F.dual(
     2,
     (
-      self: Field<UnsafeTypes.UnsafeAny> | S.Schema.All | S.PropertySignature.All,
+      self: Field<any> | S.Schema.All | S.PropertySignature.All,
       f: Record<string, (schema: Field.ValueAny) => Field.ValueAny>
-    ): Field<UnsafeTypes.UnsafeAny> => {
+    ): Field<any> => {
       const field = isField(self) ? self : Field(R.fromEntries(A.map(options.variants, (variant) => [variant, self])));
       return Field(_Struct.evolve(field.schemas, f));
     }
@@ -557,27 +541,24 @@ export const make = <const Variants extends ReadonlyArray<string>, const Default
         | S.Schema.All
         | S.PropertySignature.Any,
       mapping: Record<string, string>
-    ): Field<UnsafeTypes.UnsafeAny> => {
-      const obj: Record<string, UnsafeTypes.UnsafeAny> = {};
+    ): Field<any> => {
+      const obj: Record<string, any> = {};
       if (isField(self)) {
         for (const [key, schema] of _Struct.entries(self.schemas)) {
-          obj[key] =
-            mapping[key] !== undefined ? renameFieldValue(schema as UnsafeTypes.UnsafeAny, mapping[key]) : schema;
+          obj[key] = mapping[key] !== undefined ? renameFieldValue(schema as any, mapping[key]) : schema;
         }
       } else {
         for (const key of options.variants) {
-          obj[key] = mapping[key] !== undefined ? renameFieldValue(self as UnsafeTypes.UnsafeAny, mapping[key]) : self;
+          obj[key] = mapping[key] !== undefined ? renameFieldValue(self as any, mapping[key]) : self;
         }
       }
       return Field(obj);
     }
   );
-  const extractVariants = F.dual(
-    2,
-    (self: Struct<UnsafeTypes.UnsafeAny>, variant: string): UnsafeTypes.UnsafeAny =>
-      extract(self, variant, {
-        isDefault: variant === options.defaultVariant,
-      })
+  const extractVariants = F.dual(2, (self: Struct<any>, variant: string): any =>
+    extract(self, variant, {
+      isDefault: variant === options.defaultVariant,
+    })
   );
   return {
     Struct,
@@ -589,24 +570,24 @@ export const make = <const Variants extends ReadonlyArray<string>, const Default
     fieldEvolve,
     fieldFromKey,
     extract: extractVariants,
-  } as UnsafeTypes.UnsafeAny;
+  } as any;
 };
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category overrideable
  */
-export const Override = <A>(value: A): A & B.Brand<"Override"> => value as UnsafeTypes.UnsafeAny;
+export const Override = <A>(value: A): A & B.Brand<"Override"> => value as any;
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category overrideable
  */
 export interface Overrideable<To, From, R = never>
   extends S.PropertySignature<":", (To & B.Brand<"Override">) | undefined, never, ":", From, true, R> {}
 
 /**
- * @since 0.1.0
+ * @since 1.0.0
  * @category overrideable
  */
 export const Overrideable = <From, IFrom, RFrom, To, ITo, R>(
@@ -621,10 +602,7 @@ export const Overrideable = <From, IFrom, RFrom, To, ITo, R>(
   S.transformOrFail(from, S.Union(S.Undefined, to as S.brand<S.Schema<To, ITo>, "Override">), {
     decode: (_) => (options.decode ? ParseResult.decode(options.decode)(_) : ParseResult.succeed(undefined)),
     encode: (dt) => options.generate(dt === undefined ? O.none() : O.some(dt)),
-  }).pipe(
-    S.propertySignature,
-    S.withConstructorDefault(options.constructorDefault ?? (F.constUndefined as UnsafeTypes.UnsafeAny))
-  );
+  }).pipe(S.propertySignature, S.withConstructorDefault(options.constructorDefault ?? (F.constUndefined as any)));
 
 const StructProto = {
   pipe() {
@@ -651,11 +629,11 @@ const Field = <const A extends Field.Config>(schemas: A): Field<A> => {
   return self;
 };
 
-const Union = <Members extends ReadonlyArray<Struct<UnsafeTypes.UnsafeAny>>, Variants extends ReadonlyArray<string>>(
+const Union = <Members extends ReadonlyArray<Struct<any>>, Variants extends ReadonlyArray<string>>(
   members: Members,
   variants: Variants
 ) => {
-  class VariantUnion extends (S.Union(...A.filter(members, (member) => S.isSchema(member))) as UnsafeTypes.UnsafeAny) {}
+  class VariantUnion extends (S.Union(...A.filter(members, (member) => S.isSchema(member))) as any) {}
   for (const variant of variants) {
     Object.defineProperty(VariantUnion, variant, {
       value: S.Union(...A.map(members, (member) => extract(member, variant))),

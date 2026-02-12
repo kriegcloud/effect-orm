@@ -53,8 +53,10 @@ export const findRepoRoot = Effect.gen(function* () {
     current = parent;
   }
 
-  return yield* new NoSuchFileError({
-    path: process.cwd(),
-    message: "[findRepoRoot] Could not find repo root",
-  });
+  return yield* Effect.fail(
+    new NoSuchFileError({
+      path: process.cwd(),
+      message: "[findRepoRoot] Could not find repo root",
+    })
+  );
 });

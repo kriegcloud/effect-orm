@@ -1,13 +1,9 @@
 import { parseCssVar } from "@beep/ui-core/utils";
-import { thunk, thunkZero } from "@beep/utils";
 import type { AvatarGroupClassKey } from "@mui/material/AvatarGroup";
 import Box from "@mui/material/Box";
 import type { Components, ComponentsVariants, Theme } from "@mui/material/styles";
-import * as A from "effect/Array";
-import * as F from "effect/Function";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
 import type { PaletteColorKey } from "../palette";
+
 import { colorKeys } from "../palette";
 
 /**
@@ -23,47 +19,27 @@ type AvatarVariants = ComponentsVariants<Theme>["MuiAvatar"];
 type AvatarGroupVariants = ComponentsVariants<Theme>["MuiAvatarGroup"];
 
 const baseColors = ["default", "inherit"] as const;
-const allColors = F.pipe(baseColors as ReadonlyArray<string>, A.appendAll(colorKeys.palette));
+const allColors = [...baseColors, ...colorKeys.palette] as const;
 
 export function getAvatarColor(
   inputValue?: string | undefined,
   fallback: AvatarExtendColor["color"] = "default"
 ): string {
-  if (!inputValue) {
+  if (!inputValue?.trim()) {
     return fallback;
   }
 
-  const trimmed = Str.trim(inputValue);
-  if (Str.isEmpty(trimmed)) {
-    return fallback;
-  }
-
-  const firstChar = F.pipe(
-    trimmed,
-    Str.split(""),
-    A.head,
-    O.map(Str.toLowerCase),
-    O.getOrElse(() => "")
-  );
+  const firstChar = inputValue.trim()[0]!.toLowerCase();
 
   // Only handle alphabet characters a-z
   if (!/[a-z]/.test(firstChar)) {
     return fallback;
   }
 
-  const alphabetIndex = F.pipe(
-    Str.charCodeAt(firstChar, 0),
-    O.flatMap((charCode) =>
-      F.pipe(
-        Str.charCodeAt("a", 0),
-        O.map((aCode) => charCode - aCode)
-      )
-    ),
-    O.getOrElse(thunkZero)
-  ); // 0 for 'a', 25 for 'z'
-  const colorIndex = alphabetIndex % A.length(allColors);
+  const alphabetIndex = firstChar.charCodeAt(0) - "a".charCodeAt(0); // 0 for 'a', 25 for 'z'
+  const colorIndex = alphabetIndex % allColors.length;
 
-  return F.pipe(allColors, A.get(colorIndex), O.getOrElse(thunk(fallback)));
+  return allColors[colorIndex] || fallback;
 }
 
 const customRenderSurplus = (surplus: number) => (
@@ -113,16 +89,13 @@ const colorVariants = [
       ...theme.mixins.filledStyles(theme, "inherit"),
     }),
   },
-  ...(F.pipe(
-    colorKeys.palette,
-    A.map((colorKey) => ({
-      props: (props) => props.color === colorKey || (!!props.alt && getAvatarColor(props.alt) === colorKey),
-      style: ({ theme }) => ({
-        color: theme.vars.palette[colorKey].contrastText,
-        backgroundColor: theme.vars.palette[colorKey].main,
-      }),
-    }))
-  ) satisfies AvatarVariants),
+  ...(colorKeys.palette.map((colorKey) => ({
+    props: (props) => props.color === colorKey || (!!props.alt && getAvatarColor(props.alt) === colorKey),
+    style: ({ theme }) => ({
+      color: theme.vars.palette[colorKey].contrastText,
+      backgroundColor: theme.vars.palette[colorKey].main,
+    }),
+  })) satisfies AvatarVariants),
 ] satisfies AvatarVariants;
 
 const avatarGroupVariants = {

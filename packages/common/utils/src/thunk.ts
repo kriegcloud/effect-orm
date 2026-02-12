@@ -4,19 +4,8 @@
 
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import {
-  constant,
-  constFalse,
-  constNull,
-  constTrue,
-  constUndefined,
-  constVoid,
-  flow,
-  type LazyArg,
-  pipe,
-} from "effect/Function";
+import { constant, constFalse, constNull, constTrue, constUndefined, constVoid, flow, pipe } from "effect/Function";
 import * as O from "effect/Option";
-
 import * as R from "effect/Record";
 import * as Str from "effect/String";
 /**
@@ -34,7 +23,7 @@ import * as Str from "effect/String";
  * @category constructors
  * @since 0.1.0
  */
-export const thunkEmtpyRecord = <K extends string | symbol = never, V = never>() => R.empty<K, V>();
+export const thunkEmtpyRecord = flow(R.empty);
 
 /**
  * Thunk that returns an empty array.
@@ -51,7 +40,7 @@ export const thunkEmtpyRecord = <K extends string | symbol = never, V = never>()
  * @category constructors
  * @since 0.1.0
  */
-export const thunkEmptyArray = <T>() => A.empty<T>();
+export const thunkEmptyArray = flow(A.empty);
 
 /**
  * Thunk that returns an empty string.
@@ -187,16 +176,11 @@ export const thunkVoid = constVoid;
  * @category constructors
  * @since 0.1.0
  */
-export const thunk =
-  <A>(value: A): LazyArg<A> =>
-  () =>
-    value;
+export const thunk = flow(constant);
 
 export const thunkNone = flow(O.none, thunk);
 
 export const thunkEffect = <A, E, R>(effect: Effect.Effect<A, E, R>) => pipe(effect, thunk);
-
-export const thunkSucceedEffect = <A>(constant: A) => thunkEffect(Effect.succeed(constant));
 
 export const thunkLogInfoEffect = flow(Effect.logInfo, thunk);
 
@@ -227,14 +211,3 @@ export const thunkThrow =
   () => {
     throw error;
   };
-
-export const thunkSomeNull = pipe(null, O.some, thunk);
-
-export const thunkNegativeOne = thunk(-1);
-
-export const thunkNoOpTyped =
-  <I>() =>
-  (_: I) =>
-    void 0;
-
-export const thunkNoOp = thunk(() => void 0);

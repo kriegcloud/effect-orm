@@ -1,11 +1,8 @@
-import { $RuntimeClientId } from "@beep/identity/packages";
 import * as Rpc from "@effect/rpc/Rpc";
 import * as RpcGroup from "@effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 
-const $I = $RuntimeClientId.create("workers/worker-rpc");
-
-export class FilterError extends Schema.TaggedError<FilterError>()($I`FilterError`, {
+export class FilterError extends Schema.TaggedError<FilterError>()("FilterError", {
   message: Schema.String,
 }) {}
 

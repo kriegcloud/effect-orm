@@ -24,7 +24,7 @@
     "build": "tsc -b tsconfig.build.json",
     "dotenvx": "dotenvx run -f ../../.env --",
     "build-annotate": "babel build/esm --plugins annotate-pure-calls --out-dir build/esm --source-maps",
-    "check": "tsgo --noEmit -p tsconfig.json",
+    "check": "tsc -b tsconfig.json",
     "lint": "biome check .",
     "lint:fix": "biome check . --write",
     "lint:circular": "bunx madge -c .",
@@ -33,27 +33,27 @@
   },
   "dependencies": {
     "@effect/platform": "catalog:",
+    "effect": "catalog:",
     "@effect/sql": "catalog:",
-    "@effect/sql-drizzle": "catalog:",
     "@effect/sql-pg": "catalog:",
+    "@effect/sql-drizzle": "catalog:",
     "@testcontainers/postgresql": "catalog:",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:",
-    "playwright-core": "catalog:"
+    "postgres": "catalog:"
   },
   "devDependencies": {
-    "@effect/platform": "catalog:",
     "@effect/platform-bun": "catalog:",
-    "@effect/sql": "catalog:",
-    "@effect/sql-drizzle": "catalog:",
-    "@effect/sql-pg": "catalog:",
     "@testcontainers/postgresql": "catalog:",
-    "@total-typescript/ts-reset": "catalog:",
-    "drizzle-orm": "catalog:",
+    "testcontainers": "catalog:",
+    "@effect/platform": "catalog:",
     "effect": "catalog:",
+    "@effect/sql": "catalog:",
+    "@effect/sql-pg": "catalog:",
+    "@effect/sql-drizzle": "catalog:",
+    "drizzle-orm": "catalog:",
+    "postgres": "catalog:",
     "pg": "catalog:",
-    "playwright": "catalog:",
-    "testcontainers": "catalog:"
+    "@total-typescript/ts-reset": "catalog:"
   },
   "effect": {
     "generateExports": {

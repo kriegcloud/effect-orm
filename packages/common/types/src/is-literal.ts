@@ -3,7 +3,6 @@ import type { IsNever } from "./is-never";
 import type { _Numeric } from "./numeric";
 import type { Primitive } from "./primitive";
 import type { TagContainer, UnwrapTagged } from "./tagged";
-import type * as UnsafeTypes from "./unsafe.types";
 
 /**
 Returns a boolean for whether the given type `T` is the specified `LiteralType`.
@@ -22,16 +21,15 @@ type C = LiteralCheck<1, string>;
 //=> false
 ```
 */
-type LiteralCheck<T, LiteralType extends Primitive> =
-  IsNever<T> extends false // Must be wider than `never`
-    ? [T] extends [LiteralType & infer U] // Remove any branding
-      ? [U] extends [LiteralType] // Must be narrower than `LiteralType`
-        ? [LiteralType] extends [U] // Cannot be wider than `LiteralType`
-          ? false
-          : true
-        : false
+type LiteralCheck<T, LiteralType extends Primitive> = IsNever<T> extends false // Must be wider than `never`
+  ? [T] extends [LiteralType & infer U] // Remove any branding
+    ? [U] extends [LiteralType] // Must be narrower than `LiteralType`
+      ? [LiteralType] extends [U] // Cannot be wider than `LiteralType`
+        ? false
+        : true
       : false
-    : false;
+    : false
+  : false;
 
 /**
 Returns a boolean for whether the given type `T` is one of the specified literal types in `LiteralUnionType`.
@@ -112,7 +110,7 @@ type L2 = Length<`${number}`>;
 */
 export type IsStringLiteral<S> = IfNotAnyOrNever<
   S,
-  _IsStringLiteral<CollapseLiterals<S extends TagContainer<UnsafeTypes.UnsafeAny> ? UnwrapTagged<S> : S>>,
+  _IsStringLiteral<CollapseLiterals<S extends TagContainer<any> ? UnwrapTagged<S> : S>>,
   false,
   false
 >;

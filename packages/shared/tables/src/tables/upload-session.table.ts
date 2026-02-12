@@ -2,12 +2,12 @@ import type { Entities } from "@beep/shared-domain";
 import { SharedEntityIds } from "@beep/shared-domain/entity-ids";
 import * as pg from "drizzle-orm/pg-core";
 import { datetime } from "../columns";
-import { OrgTable } from "../org-table";
+import { OrgTable } from "../OrgTable";
 
 /**
  * Drizzle schema definition for the `upload_session` table.
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Tables
  *
  * @remarks
@@ -71,18 +71,15 @@ export const uploadSession = OrgTable.make(SharedEntityIds.UploadSessionId)(
   },
   (t) => [
     /**
-     * Organization ID index for RLS filtering.
-     */
-    pg.index("upload_session_org_id_idx").on(t.organizationId),
-
-    /**
      * Index for efficient cleanup queries.
      *
      * @remarks
      * Supports: `DELETE FROM upload_session WHERE expires_at < NOW()`
      * Cleanup runs every 5 minutes.
      */
-    pg.index("upload_session_expires_at_idx").on(t.expiresAt),
+    pg
+      .index("upload_session_expires_at_idx")
+      .on(t.expiresAt),
 
     /**
      * Index for fileKey lookups during verification.
@@ -90,6 +87,8 @@ export const uploadSession = OrgTable.make(SharedEntityIds.UploadSessionId)(
      * @remarks
      * Supports efficient lookups by fileKey during upload completion.
      */
-    pg.index("upload_session_file_key_idx").on(t.fileKey),
+    pg
+      .index("upload_session_file_key_idx")
+      .on(t.fileKey),
   ]
 );

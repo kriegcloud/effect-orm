@@ -1,6 +1,7 @@
+export * from "./Columns";
 export * from "./columns";
 export * as Common from "./common";
-export * from "./org-table";
+export * from "./OrgTable";
 export * as SharedDbSchema from "./schema";
-export * from "./table";
+export * from "./Table";
 export * from "./tables";

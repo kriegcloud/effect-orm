@@ -24,11 +24,7 @@ const $I = $SharedDomainId.create("services/EncryptionService/schemas");
  * @since 0.1.0
  * @category models
  */
-export const EncryptionAlgorithm = S.Literal("AES-GCM").annotations(
-  $I.annotations("EncryptionAlgorithm", {
-    description: "Supported encryption algorithm identifier for versioning",
-  })
-);
+export const EncryptionAlgorithm = S.Literal("AES-GCM");
 export type EncryptionAlgorithm = typeof EncryptionAlgorithm.Type;
 
 /**
@@ -44,11 +40,7 @@ export const EncryptedPayloadBinary = S.Struct({
   ciphertext: S.Uint8ArrayFromSelf,
   /** Algorithm identifier for versioning */
   algorithm: EncryptionAlgorithm,
-}).annotations(
-  $I.annotations("EncryptedPayloadBinary", {
-    description: "Encrypted payload using binary Uint8Array format for internal processing",
-  })
-);
+});
 export type EncryptedPayloadBinary = typeof EncryptedPayloadBinary.Type;
 
 /**
@@ -64,11 +56,7 @@ export const EncryptedPayload = S.Struct({
   ciphertext: S.String,
   /** Algorithm identifier for versioning */
   algorithm: EncryptionAlgorithm,
-}).annotations(
-  $I.annotations("EncryptedPayload", {
-    description: "Encrypted payload with Base64-encoded strings for storage and transport",
-  })
-);
+});
 export type EncryptedPayload = typeof EncryptedPayload.Type;
 
 /**
@@ -290,7 +278,7 @@ export type Sha256Hash = typeof Sha256Hash.Type;
 /**
  * @fileoverview HMAC-SHA256 Signed Payload Schema Definitions
  * @module @beep/shared-domain/services/EncryptionService/schemas
- * @since 0.1.0
+ * @since 1.0.0
  *
  * ## Overview
  * Provides generic schema factories for signing and verifying arbitrary payloads
@@ -349,7 +337,7 @@ export type Sha256Hash = typeof Sha256Hash.Type;
 /**
  * HMAC signature pattern for validation.
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Constants
  *
  * @remarks
@@ -361,7 +349,7 @@ export const HMAC_SIGNATURE_PATTERN = /^hmac-sha256=[a-f0-9]{64}$/;
 /**
  * Schema for HMAC-SHA256 signature strings.
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Schemas
  *
  * @remarks
@@ -383,7 +371,7 @@ export type HmacSignature = typeof HmacSignature.Type;
 /**
  * Helper schema factory that creates a signed payload struct for any payload schema.
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Schemas
  *
  * @remarks
@@ -417,7 +405,7 @@ export const SignedPayloadStruct = <T extends S.Schema.Any>(payloadSchema: T) =>
 /**
  * Type alias for signed payload structure.
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Types
  *
  * @remarks
@@ -441,7 +429,7 @@ export type SignedPayload<T> = {
 /**
  * Creates a bidirectional schema for HMAC-SHA256 signing and verification.
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Transformations
  *
  * @remarks
@@ -519,6 +507,7 @@ export const SignedPayload = <A, I, R>(
   _secret: Redacted.Redacted<string>
 ): S.Schema<SignedPayload<A>, A, EncryptionServiceTag | R> => {
   // Lazy import to avoid circular dependency
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { EncryptionService: _EncryptionService } = require("./EncryptionService") as {
     EncryptionService: typeof EncryptionServiceTag;
   };
@@ -547,7 +536,7 @@ export const SignedPayload = <A, I, R>(
     decode: (payload, _, ast) =>
       Effect.gen(function* () {
         const service = yield* _EncryptionService;
-        const payloadString = yield* S.encode(S.parseJson())(payload);
+        const payloadString = JSON.stringify(payload);
         const signature = yield* service.signPayload(payloadString, _secret);
         const signedAt = yield* DateTime.now;
         return { payload, signature, signedAt };
@@ -564,7 +553,7 @@ export const SignedPayload = <A, I, R>(
     encode: (signedPayload, _, ast) =>
       Effect.gen(function* () {
         const service = yield* _EncryptionService;
-        const payloadString = yield* S.encode(S.parseJson())(signedPayload.payload);
+        const payloadString = JSON.stringify(signedPayload.payload);
         const isValid = yield* service.verifySignature(payloadString, signedPayload.signature, _secret);
 
         if (!isValid) {
@@ -582,7 +571,7 @@ export const SignedPayload = <A, I, R>(
 /**
  * Creates a signed payload schema with expiration enforcement.
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Transformations
  *
  * @remarks
@@ -663,7 +652,7 @@ export const SignedPayloadWithExpiration = <A, I, R>(
     decode: (input, __, ast) =>
       Effect.gen(function* () {
         const service = yield* _EncryptionService;
-        const payloadString = yield* S.encode(S.parseJson())(input);
+        const payloadString = JSON.stringify(input);
         const signature = yield* service.signPayload(payloadString, _secret);
         const signedAt = yield* DateTime.now;
         const expiresAt = DateTime.addDuration(signedAt, _ttl);
@@ -688,7 +677,7 @@ export const SignedPayloadWithExpiration = <A, I, R>(
 
         // Then verify signature
         const service = yield* _EncryptionService;
-        const payloadString = yield* S.encode(S.parseJson())(signedPayload.payload);
+        const payloadString = JSON.stringify(signedPayload.payload);
         const isValid = yield* service.verifySignature(payloadString, signedPayload.signature, _secret);
 
         if (!isValid) {
