@@ -23,7 +23,7 @@ import * as Str from "effect/String";
  *
  * @example
  * ```typescript
- * import { ConfigArrayURL } from "@beep/shared-env"
+ * import { ConfigArrayURL } from "@beep/shared-server"
  * import * as Config from "effect/Config"
  *
  * const trustedOrigins = ConfigArrayURL("TRUSTED_ORIGINS")
@@ -38,7 +38,7 @@ export const ConfigArrayURL = <TName extends string>(name: TName) =>
     Config.map(
       F.flow(
         A.fromIterable,
-        A.map((url) => url.origin) // Use .origin to get URL without trailing slash
+        A.map((url) => url.toString())
       )
     )
   );
@@ -53,7 +53,7 @@ const withPlaceholderRedacted = <A>(config: Config.Config<A>) =>
  *
  * @example
  * ```typescript
- * import { isPlaceholder, serverEnv } from "@beep/shared-env"
+ * import { isPlaceholder, serverEnv } from "@beep/shared-server"
  *
  * if (isPlaceholder(serverEnv.cloud.aws.accessKeyId)) {
  *   console.log("AWS credentials not configured")
@@ -153,7 +153,7 @@ const AppConfig = Config.zipWith(
  *
  * @example
  * ```typescript
- * import { ServerConfig } from "@beep/shared-env"
+ * import { ServerConfig } from "@beep/shared-server"
  * import * as Config from "effect/Config"
  * import * as Effect from "effect/Effect"
  *
@@ -168,9 +168,6 @@ const AppConfig = Config.zipWith(
  * @since 0.1.0
  */
 export const ServerConfig = Config.all({
-  liveblocks: Config.all({
-    secretKey: Config.redacted(Config.nonEmptyString("LIVEBLOCKS_SECRET_KEY")).pipe(withPlaceholderRedacted),
-  }),
   baseUrl: Config.nested("VERCEL")(
     Config.all({
       url: Config.option(S.Config("URL", DomainName)),
@@ -368,7 +365,7 @@ const loadConfig = provider.load(ServerConfig);
  *
  * @example
  * ```typescript
- * import { serverEnv } from "@beep/shared-env"
+ * import { serverEnv } from "@beep/shared-server"
  *
  * console.log(serverEnv.app.name)
  * console.log(serverEnv.db.pg.host)

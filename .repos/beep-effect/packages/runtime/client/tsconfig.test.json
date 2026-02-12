@@ -3,37 +3,19 @@
   "include": ["test"],
   "references": [
     {
-      "path": "tsconfig.src.json"
+      "path": "../../common/types"
     },
     {
-      "path": "../../../packages/common/invariant"
+      "path": "../../common/utils"
     },
     {
-      "path": "../../../tooling/testkit"
+      "path": "../../common/constants"
     },
     {
-      "path": "../../../packages/common/types"
+      "path": "../../shared/env"
     },
     {
-      "path": "../../../packages/common/identity"
-    },
-    {
-      "path": "../../../packages/common/utils"
-    },
-    {
-      "path": "../../../packages/common/schema"
-    },
-    {
-      "path": "../../../packages/common/constants"
-    },
-    {
-      "path": "../../../packages/common/errors"
-    },
-    {
-      "path": "../../../packages/shared/domain"
-    },
-    {
-      "path": "../../../packages/shared/env"
+      "path": "../../ui/ui"
     }
   ],
   "compilerOptions": {

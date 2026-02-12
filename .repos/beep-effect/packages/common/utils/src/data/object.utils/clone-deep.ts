@@ -15,7 +15,6 @@
  */
 import * as A from "effect/Array";
 import * as P from "effect/Predicate";
-import * as Struct from "effect/Struct";
 
 type PlainRecord = Record<PropertyKey, unknown>;
 
@@ -49,11 +48,11 @@ function cloneValue(value: unknown, seen: WeakMap<object, unknown>): unknown {
     return seen.get(value as object);
   }
 
-  if (P.isDate(value)) {
+  if (value instanceof Date) {
     return new Date(value.getTime());
   }
 
-  if (P.isRegExp(value)) {
+  if (value instanceof RegExp) {
     return new RegExp(value.source, value.flags);
   }
 
@@ -87,7 +86,7 @@ function cloneValue(value: unknown, seen: WeakMap<object, unknown>): unknown {
   if (isPlainObject(value)) {
     const clonedObject: PlainRecord = {};
     seen.set(value, clonedObject);
-    for (const key of Struct.keys(value)) {
+    for (const key of Object.keys(value)) {
       clonedObject[key] = cloneValue(value[key], seen);
     }
     return clonedObject;

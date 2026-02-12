@@ -1,11 +1,10 @@
 import { Comment } from "@beep/documents-domain/entities";
-import { CommentRepo } from "@beep/documents-server/db";
-import { Policy } from "@beep/shared-domain";
-import { OperationFailedError } from "@beep/shared-domain/errors";
+import { CommentRepo } from "@beep/documents-server/adapters/repos/Comment.repo";
 import { AuthContext } from "@beep/shared-domain/Policy";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 
 /**
  * RPC handlers for Comment entity operations.
@@ -13,11 +12,9 @@ import * as S from "effect/Schema";
  *
  * Error handling strategy:
  * - Expected errors (e.g., CommentNotFoundError) pass through to the RPC layer
- * - Database/parsing failures are translated into typed, deterministic failures (no defects)
+ * - Unexpected errors (e.g., DbError) are converted to defects via Effect.orDie
  */
-const CommentRpcsWithMiddleware = Comment.Rpcs.middleware(Policy.AuthContextRpcMiddleware);
-
-export const CommentHandlersLive = CommentRpcsWithMiddleware.toLayer(
+export const CommentHandlersLive = Comment.CommentRpcs.Rpcs.toLayer(
   Effect.gen(function* () {
     const repo = yield* CommentRepo;
 
@@ -25,27 +22,28 @@ export const CommentHandlersLive = CommentRpcsWithMiddleware.toLayer(
     const decodeCommentInsert = S.decode(Comment.Model.insert);
 
     return {
-      Get: (payload) =>
-        repo.findByIdOrFail(payload.id).pipe(
-          // Treat DB failures as "not found" to avoid leaking details and to keep caller behavior deterministic.
-          Effect.catchTag("DatabaseError", () =>
-            Effect.fail(new Comment.CommentErrors.CommentNotFoundError({ id: payload.id }))
+      get: (payload) =>
+        repo
+          .findByIdOrFail(payload.id)
+          .pipe(
+            Effect.catchTag("DatabaseError", Effect.die),
+            Effect.withSpan("CommentHandlers.get", { attributes: { id: payload.id } })
           ),
-          Effect.withSpan("CommentHandlers.get", { attributes: { id: payload.id } })
-        ),
 
-      ListByDiscussion: (payload) =>
+      listByDiscussion: (payload) =>
         repo
           .listByDiscussion({
             discussionId: payload.discussionId,
           })
           .pipe(
-            Effect.catchTag("DatabaseError", () => Effect.succeed([])),
-            Effect.withSpan("CommentHandlers.ListByDiscussion", { attributes: { discussionId: payload.discussionId } })
+            Effect.map(Stream.fromIterable),
+            Effect.catchTag("DatabaseError", Effect.die),
+            Stream.unwrap,
+            Stream.withSpan("CommentHandlers.listByDiscussion")
           ),
 
-      Create: Effect.fn("CommentHandlers.Create")(
-        function* (payload) {
+      create: (payload) =>
+        Effect.gen(function* () {
           const authContext = yield* AuthContext;
           // Decode to apply defaults from the insert schema
           const insertData = yield* decodeCommentInsert({
@@ -55,39 +53,30 @@ export const CommentHandlersLive = CommentRpcsWithMiddleware.toLayer(
             content: payload.content,
             contentRich: payload.contentRich,
           });
-          const { data } = yield* repo.create(insertData);
-          return data;
-        },
-        Effect.catchTag("DatabaseError", () =>
-          Effect.fail(new OperationFailedError({ operation: "Comment.Create", reason: "database_error" }))
+          return yield* repo.create(insertData);
+        }).pipe(
+          Effect.catchTag("DatabaseError", Effect.die),
+          Effect.catchTag("ParseError", Effect.die),
+          Effect.withSpan("CommentHandlers.create")
         ),
-        Effect.catchTag("ParseError", () =>
-          Effect.fail(new OperationFailedError({ operation: "Comment.Create", reason: "parse_error" }))
-        )
-      ),
 
-      Update: (payload) =>
+      update: (payload) =>
         Effect.gen(function* () {
           const comment = yield* repo.findByIdOrFail(payload.id);
-          const { data } = yield* repo.updateContent({
+          return yield* repo.updateContent({
             ...comment,
             ...(payload.content !== undefined && { content: payload.content }),
             ...(payload.contentRich !== undefined && { contentRich: O.some(payload.contentRich) }),
           });
-          return data;
         }).pipe(
-          Effect.catchTag("DatabaseError", () =>
-            Effect.fail(new Comment.CommentErrors.CommentNotFoundError({ id: payload.id }))
-          ),
+          Effect.catchTag("DatabaseError", Effect.die),
           Effect.withSpan("CommentHandlers.update", { attributes: { id: payload.id } })
         ),
 
-      Delete: (payload) =>
+      delete: (payload) =>
         repo.findByIdOrFail(payload.id).pipe(
           Effect.flatMap(() => repo.hardDelete(payload.id)),
-          Effect.catchTag("DatabaseError", () =>
-            Effect.fail(new Comment.CommentErrors.CommentNotFoundError({ id: payload.id }))
-          ),
+          Effect.catchTag("DatabaseError", Effect.die),
           Effect.withSpan("CommentHandlers.delete", { attributes: { id: payload.id } })
         ),
     };

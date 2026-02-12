@@ -6,9 +6,8 @@ import * as Effect from "effect/Effect";
 import * as F from "effect/Function";
 import * as O from "effect/Option";
 
-effect(
-  "orderBy sorts strings ascending by default",
-  Effect.fn(function* () {
+effect("orderBy sorts strings ascending by default", () =>
+  Effect.gen(function* () {
     const data = [
       { id: 1, name: "Charlie" },
       { id: 2, name: "Alpha" },
@@ -26,9 +25,8 @@ effect(
   })
 );
 
-effect(
-  "orderBy respects direction hints and keeps nullish values last",
-  Effect.fn(function* () {
+effect("orderBy respects direction hints and keeps nullish values last", () =>
+  Effect.gen(function* () {
     const data = [
       { id: 1, score: 90 },
       { id: 2, score: null },
@@ -48,9 +46,8 @@ effect(
   })
 );
 
-effect(
-  "orderBy supports functional iteratees",
-  Effect.fn(function* () {
+effect("orderBy supports functional iteratees", () =>
+  Effect.gen(function* () {
     const data = [
       { id: 1, value: 3 },
       { id: 2, value: 1 },
@@ -68,9 +65,8 @@ effect(
   })
 );
 
-effect(
-  "orderBy handles multi-key sorting with fallback directions",
-  Effect.fn(function* () {
+effect("orderBy handles multi-key sorting with fallback directions", () =>
+  Effect.gen(function* () {
     const data = [
       { id: 1, group: "beta", score: 90 },
       { id: 2, group: "alpha", score: 95 },
@@ -90,9 +86,8 @@ effect(
   })
 );
 
-effect(
-  "orderBy defaults missing directions to ascending",
-  Effect.fn(function* () {
+effect("orderBy defaults missing directions to ascending", () =>
+  Effect.gen(function* () {
     const data = [
       { id: 1, group: "alpha", priority: 2 },
       { id: 2, group: "alpha", priority: 1 },
@@ -111,9 +106,8 @@ effect(
   })
 );
 
-effect(
-  "orderBy resolves nested paths using getNestedValue",
-  Effect.fn(function* () {
+effect("orderBy resolves nested paths using getNestedValue", () =>
+  Effect.gen(function* () {
     const data = [
       { id: 1, stats: { attempts: 3, score: 10 } },
       { id: 2, stats: { attempts: 4, score: 7 } },
@@ -132,9 +126,8 @@ effect(
   })
 );
 
-effect(
-  "orderBy does not mutate the original input array",
-  Effect.fn(function* () {
+effect("orderBy does not mutate the original input array", () =>
+  Effect.gen(function* () {
     const data = [
       { id: 1, label: "c" },
       { id: 2, label: "a" },
@@ -163,9 +156,8 @@ effect(
   })
 );
 
-effect(
-  "orderBy covers compareUnknown branches for various scalar types",
-  Effect.fn(function* () {
+effect("orderBy covers compareUnknown branches for various scalar types", () =>
+  Effect.gen(function* () {
     const data = [
       { id: "nan", value: Number.NaN },
       { id: "one", value: 1 },
@@ -184,9 +176,8 @@ effect(
   })
 );
 
-effect(
-  "orderBy compares booleans, bigints, dates, symbols, arrays, and objects",
-  Effect.fn(function* () {
+effect("orderBy compares booleans, bigints, dates, symbols, arrays, and objects", () =>
+  Effect.gen(function* () {
     const bools = [
       { id: "true", value: true },
       { id: "false", value: false },
@@ -238,9 +229,8 @@ effect(
   })
 );
 
-effect(
-  "orderBy treats NaN as equal and sorts numbers ahead of nullish values",
-  Effect.fn(function* () {
+effect("orderBy treats NaN as equal and sorts numbers ahead of nullish values", () =>
+  Effect.gen(function* () {
     const input = [{ value: Number.NaN }, { value: 3 }, { value: Number.NaN }, { value: 2 }, { value: null }];
     const sorted = orderBy(input, ["value"]);
     const values = F.pipe(

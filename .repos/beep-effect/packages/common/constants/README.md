@@ -34,10 +34,9 @@ This package is internal to the monorepo and not published separately.
 {
   "effect": "catalog:",
   "@beep/schema": "workspace:^",
+  "@beep/utils": "workspace:^",
   "@beep/invariant": "workspace:^",
-  "@effect/cluster": "catalog:",
-  "@effect/workflow": "catalog:",
-  "uuid": "catalog:"
+  "@beep/identity": "workspace:^"
 }
 ```
 
@@ -252,7 +251,7 @@ const directive: CspDirective = "script-src";
 
 #### Working with CSP in Next.js Middleware
 
-Example usage from a Next.js middleware module (e.g. `apps/<next-app>/src/proxy.ts`):
+Real-world usage from `apps/web/src/proxy.ts`:
 
 ```ts
 import { CSP_HEADER } from "@beep/constants";
@@ -606,7 +605,7 @@ export declare namespace MyConstant {
 - **@beep/shared-server** — File upload service (EnvValue)
 - **@beep/shared-domain** — File entity models (EnvValue)
 - **@beep/iam/ui** — Social login buttons
-- **Next.js apps (`apps/*`)** — Asset manifests, CSP middleware, environment detection
+- **apps/web** — Asset manifests, CSP middleware, environment detection
 - **apps/server** — Environment detection, logging configuration
 
 ### Integration Points
@@ -619,7 +618,7 @@ import { EnvValue, AuthProviderNameValue, LogFormat } from "@beep/constants";
 import { AuthProviderNameValue } from "@beep/constants";
 const providers = AuthProviderNameValue.filter(["google", "github"]);
 
-// In a Next.js app middleware module (e.g. apps/<next-app>/src/proxy.ts)
+// In apps/web middleware (proxy.ts)
 import { CSP_HEADER } from "@beep/constants";
 export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
@@ -627,7 +626,7 @@ export async function proxy(request: NextRequest) {
   // ...
 }
 
-// In a Next.js app manifest module (e.g. apps/<next-app>/src/app/manifest.ts)
+// In apps/web manifest.ts
 import { assetPaths } from "@beep/constants";
 export default function manifest(): MetadataRoute.Manifest {
   return {

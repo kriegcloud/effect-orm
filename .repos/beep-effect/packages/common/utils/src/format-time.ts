@@ -20,9 +20,7 @@ import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as F from "effect/Function";
-import * as Match from "effect/Match";
 import * as O from "effect/Option";
-import * as P from "effect/Predicate";
 import * as Str from "effect/String";
 /**
  * Input union accepted by the date formatting helpers (DateTime, native dates,
@@ -67,7 +65,7 @@ export const formatPatterns = {
  * Helper to convert various inputs to DateTime.DateTime
  */
 const toDateTime = (date: DatePickerFormat): O.Option<DateTime.DateTime> => {
-  if (P.isNullable(date)) {
+  if (date === null || date === undefined) {
     return O.none();
   }
   if (DateTime.isDateTime(date)) {
@@ -323,43 +321,42 @@ export function fIsSame(
   const startParts = DateTime.toParts(start.value);
   const endParts = DateTime.toParts(end.value);
 
-  return F.pipe(
-    Match.value(unit),
-    Match.when("year", () => startParts.year === endParts.year),
-    Match.when("month", () => startParts.year === endParts.year && startParts.month === endParts.month),
-    Match.when(
-      "day",
-      () => startParts.year === endParts.year && startParts.month === endParts.month && startParts.day === endParts.day
-    ),
-    Match.when(
-      "hour",
-      () =>
+  switch (unit) {
+    case "year":
+      return startParts.year === endParts.year;
+    case "month":
+      return startParts.year === endParts.year && startParts.month === endParts.month;
+    case "day":
+      return (
+        startParts.year === endParts.year && startParts.month === endParts.month && startParts.day === endParts.day
+      );
+    case "hour":
+      return (
         startParts.year === endParts.year &&
         startParts.month === endParts.month &&
         startParts.day === endParts.day &&
         startParts.hours === endParts.hours
-    ),
-    Match.when(
-      "minute",
-      () =>
+      );
+    case "minute":
+      return (
         startParts.year === endParts.year &&
         startParts.month === endParts.month &&
         startParts.day === endParts.day &&
         startParts.hours === endParts.hours &&
         startParts.minutes === endParts.minutes
-    ),
-    Match.when(
-      "second",
-      () =>
+      );
+    case "second":
+      return (
         startParts.year === endParts.year &&
         startParts.month === endParts.month &&
         startParts.day === endParts.day &&
         startParts.hours === endParts.hours &&
         startParts.minutes === endParts.minutes &&
         startParts.seconds === endParts.seconds
-    ),
-    Match.exhaustive
-  );
+      );
+    default:
+      return false;
+  }
 }
 
 /**
@@ -415,13 +412,13 @@ export function fDateRangeShortLabel(
  * @since 0.1.0
  */
 export type DurationProps = {
-  readonly years?: undefined | number;
-  readonly months?: undefined | number;
-  readonly days?: undefined | number;
-  readonly hours?: undefined | number;
-  readonly minutes?: undefined | number;
-  readonly seconds?: undefined | number;
-  readonly milliseconds?: undefined | number;
+  years?: undefined | number;
+  months?: undefined | number;
+  days?: undefined | number;
+  hours?: undefined | number;
+  minutes?: undefined | number;
+  seconds?: undefined | number;
+  milliseconds?: undefined | number;
 };
 
 type FAdd = (params: DurationProps) => string;

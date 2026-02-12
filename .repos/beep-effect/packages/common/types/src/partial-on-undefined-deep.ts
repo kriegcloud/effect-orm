@@ -57,7 +57,7 @@ export type PartialOnUndefinedDeep<T, Options extends PartialOnUndefinedDeepOpti
   ApplyDefaultOptions<PartialOnUndefinedDeepOptions, DefaultPartialOnUndefinedDeepOptions, Options>
 >;
 
-type _PartialOnUndefinedDeep<T, Options extends Required<PartialOnUndefinedDeepOptions>> = T extends // biome-ignore lint/suspicious/noExplicitAny: Required for type-level record matching in conditional types
+type _PartialOnUndefinedDeep<T, Options extends Required<PartialOnUndefinedDeepOptions>> = T extends
   | Record<any, any>
   | undefined
   ? {
@@ -82,7 +82,6 @@ Utility type to get the value type by key and recursively call `PartialOnUndefin
 */
 type PartialOnUndefinedDeepValue<T, Options extends Required<PartialOnUndefinedDeepOptions>> = T extends
   | BuiltIns
-  // biome-ignore lint/suspicious/noExplicitAny: Required for matching arbitrary function signatures in type utilities
   | ((...arguments_: any[]) => unknown)
   ? T
   : T extends ReadonlyArray<infer U> // Test if type is array or tuple
@@ -93,7 +92,6 @@ type PartialOnUndefinedDeepValue<T, Options extends Required<PartialOnUndefinedD
           : Array<_PartialOnUndefinedDeep<U, Options>> // Mutable array treatment
         : _PartialOnUndefinedDeep<{ [Key in keyof T]: _PartialOnUndefinedDeep<T[Key], Options> }, Options> // Tuple treatment
       : T
-    : // biome-ignore lint/suspicious/noExplicitAny: Required for type-level record matching
-      T extends Record<any, any> | undefined
+    : T extends Record<any, any> | undefined
       ? _PartialOnUndefinedDeep<T, Options>
       : unknown;

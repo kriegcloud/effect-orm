@@ -2,19 +2,19 @@
  * Effect-based file/blob MD5 hashing with streaming support
  * @module
  */
-
-import type { UnsafeTypes } from "@beep/types";
 import * as Effect from "effect/Effect";
 import * as F from "effect/Function";
 import * as Stream from "effect/Stream";
 import { BlobSliceError, FileReadError } from "./errors";
-import { appendByteArray, finalize, Md5ComputationError, makeState, type UnicodeEncodingError } from "./md5";
+
 // Re-export errors for external use
 export { FileReadError, BlobSliceError };
 
+import { appendByteArray, finalize, Md5ComputationError, makeState, type UnicodeEncodingError } from "./md5";
+
 /**
  * Configuration for file hashing
- * @since 0.1.0
+ * @since 1.0.0
  * @category Models
  */
 export interface FileHasherConfig {
@@ -23,14 +23,14 @@ export interface FileHasherConfig {
 
 /**
  * Default chunk size: 1MB
- * @since 0.1.0
+ * @since 1.0.0
  * @category Constants
  */
 export const DEFAULT_CHUNK_SIZE = 1048576;
 
 /**
  * Create a FileHasherConfig with defaults
- * @since 0.1.0
+ * @since 1.0.0
  * @category Constructors
  */
 export const makeConfig = (overrides?: Partial<FileHasherConfig>): FileHasherConfig => ({
@@ -39,7 +39,7 @@ export const makeConfig = (overrides?: Partial<FileHasherConfig>): FileHasherCon
 
 /**
  * Slice a blob into a specific chunk
- * @since 0.1.0
+ * @since 1.0.0
  * @category Utilities
  */
 const sliceBlob = (blob: Blob, start: number, end: number): Effect.Effect<Blob, BlobSliceError> =>
@@ -57,7 +57,7 @@ const sliceBlob = (blob: Blob, start: number, end: number): Effect.Effect<Blob, 
 
 /**
  * Read a blob chunk as ArrayBuffer using FileReader
- * @since 0.1.0
+ * @since 1.0.0
  * @category Utilities
  */
 const readBlobChunk = (chunk: Blob): Effect.Effect<ArrayBuffer, FileReadError> =>
@@ -106,15 +106,14 @@ const readBlobChunk = (chunk: Blob): Effect.Effect<ArrayBuffer, FileReadError> =
 
 /**
  * Read a blob chunk synchronously using FileReaderSync (only in workers)
- * @since 0.1.0
+ * @since 1.0.0
  * @category Utilities
  */
 const readBlobChunkSync = (chunk: Blob): Effect.Effect<ArrayBuffer, FileReadError> =>
   Effect.try({
     try: () => {
       // FileReaderSync is only available in web workers
-
-      const FileReaderSync = (globalThis as UnsafeTypes.UnsafeAny).FileReaderSync;
+      const FileReaderSync = (globalThis as any).FileReaderSync;
       if (!FileReaderSync) {
         throw new Error("FileReaderSync not available");
       }
@@ -130,7 +129,7 @@ const readBlobChunkSync = (chunk: Blob): Effect.Effect<ArrayBuffer, FileReadErro
 
 /**
  * Create a stream of blob chunks
- * @since 0.1.0
+ * @since 1.0.0
  * @category Streams
  */
 const makeBlobChunkStream = (blob: Blob, config: FileHasherConfig): Stream.Stream<Blob, BlobSliceError> => {
@@ -147,14 +146,14 @@ const makeBlobChunkStream = (blob: Blob, config: FileHasherConfig): Stream.Strea
 
 /**
  * Hash a blob using async FileReader (for main thread)
- * @since 0.1.0
+ * @since 1.0.0
  * @category Hashing
  */
-export const hashBlobAsync: (
+export const hashBlobAsync = (
   blob: Blob,
   config?: Partial<FileHasherConfig>
-) => Effect.Effect<string, FileReadError | BlobSliceError | UnicodeEncodingError | Md5ComputationError> = Effect.fn(
-  function* (blob, config) {
+): Effect.Effect<string, FileReadError | BlobSliceError | UnicodeEncodingError | Md5ComputationError> =>
+  Effect.gen(function* () {
     const cfg = makeConfig(config);
     const chunkStream = makeBlobChunkStream(blob, cfg);
 
@@ -164,7 +163,8 @@ export const hashBlobAsync: (
       Stream.mapEffect((chunk) =>
         Effect.gen(function* () {
           const arrayBuffer = yield* readBlobChunk(chunk);
-          return new Uint8Array(arrayBuffer);
+          const uint8Array = new Uint8Array(arrayBuffer);
+          return uint8Array;
         })
       ),
       Stream.runFold(initialState, (state, chunk) => F.pipe(state, appendByteArray(chunk)))
@@ -181,19 +181,18 @@ export const hashBlobAsync: (
       message: "Expected string result but got Int32Array",
       cause: result,
     });
-  }
-);
+  });
 
 /**
  * Hash a blob using sync FileReaderSync (for workers only)
- * @since 0.1.0
+ * @since 1.0.0
  * @category Hashing
  */
-export const hashBlobSync: (
+export const hashBlobSync = (
   blob: Blob,
   config?: Partial<FileHasherConfig>
-) => Effect.Effect<string, FileReadError | BlobSliceError | UnicodeEncodingError | Md5ComputationError> = Effect.fn(
-  function* (blob, config) {
+): Effect.Effect<string, FileReadError | BlobSliceError | UnicodeEncodingError | Md5ComputationError> =>
+  Effect.gen(function* () {
     const cfg = makeConfig(config);
     const chunkStream = makeBlobChunkStream(blob, cfg);
 
@@ -203,7 +202,8 @@ export const hashBlobSync: (
       Stream.mapEffect((chunk) =>
         Effect.gen(function* () {
           const arrayBuffer = yield* readBlobChunkSync(chunk);
-          return new Uint8Array(arrayBuffer);
+          const uint8Array = new Uint8Array(arrayBuffer);
+          return uint8Array;
         })
       ),
       Stream.runFold(initialState, (state, chunk) => F.pipe(state, appendByteArray(chunk)))
@@ -219,12 +219,11 @@ export const hashBlobSync: (
       message: "Expected string result but got Int32Array",
       cause: result,
     });
-  }
-);
+  });
 
 /**
  * Hash a blob - automatically selects async or sync based on environment
- * @since 0.1.0
+ * @since 1.0.0
  * @category Hashing
  */
 export const hashBlob = (
@@ -232,7 +231,7 @@ export const hashBlob = (
   config?: Partial<FileHasherConfig>
 ): Effect.Effect<string, FileReadError | BlobSliceError | UnicodeEncodingError | Md5ComputationError> => {
   // Check if FileReaderSync is available (worker context)
-  const hasFileReaderSync = typeof (globalThis as UnsafeTypes.UnsafeAny).FileReaderSync !== "undefined";
+  const hasFileReaderSync = typeof (globalThis as any).FileReaderSync !== "undefined";
 
   return hasFileReaderSync ? hashBlobSync(blob, config) : hashBlobAsync(blob, config);
 };

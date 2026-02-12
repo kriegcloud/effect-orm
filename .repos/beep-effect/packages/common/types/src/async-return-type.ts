@@ -1,6 +1,4 @@
-import type * as UnsafeTypes from "./unsafe.types";
-
-type AsyncFunction = (...arguments_: UnsafeTypes.UnsafeAny[]) => PromiseLike<unknown>;
+type AsyncFunction = (...arguments_: any[]) => PromiseLike<unknown>;
 
 /**
 Unwrap the return type of a function that returns a `Promise`.

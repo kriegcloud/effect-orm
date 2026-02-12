@@ -35,7 +35,6 @@ export * from "./array-buffer";
  * @since 0.1.0
  */
 export * from "./bool";
-export * from "./buffer";
 /**
  * Duration schemas and tagged representations.
  *
@@ -43,14 +42,13 @@ export * from "./buffer";
  * @since 0.1.0
  */
 export * from "./duration";
-export * from "./effect";
 /**
  * Function type schemas and guards.
  *
  * @category Surface/Primitives
  * @since 0.1.0
  */
-export * from "./function";
+export * from "./fn";
 /**
  * Geographic primitive schemas (latitude/longitude, coordinates).
  *
@@ -58,13 +56,6 @@ export * from "./function";
  * @since 0.1.0
  */
 export * from "./geo";
-/**
- * Graph schemas for Effect's Graph module (nodes, edges, directed/undirected graphs).
- *
- * @category Surface/Primitives
- * @since 0.1.0
- */
-export * from "./graph";
 /**
  * JSON-safe schema helpers.
  *
@@ -79,9 +70,6 @@ export * from "./json";
  * @since 0.1.0
  */
 export * from "./locales";
-export * as Money from "./money";
-export * from "./mutable-hash-map";
-export * from "./mutable-hash-set";
 /**
  * Network protocol primitives (IP, hostnames).
  *

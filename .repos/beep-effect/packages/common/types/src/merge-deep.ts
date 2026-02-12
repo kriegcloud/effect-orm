@@ -239,10 +239,9 @@ type DoMergeArrayOrTuple<
   Destination extends UnknownArrayOrTuple,
   Source extends UnknownArrayOrTuple,
   Options extends MergeDeepInternalOptions,
-> =
-  ShouldSpread<Options> extends true
-    ? Array<Exclude<Destination, undefined>[number] | Exclude<Source, undefined>[number]>
-    : Source; // 'replace'
+> = ShouldSpread<Options> extends true
+  ? Array<Exclude<Destination, undefined>[number] | Exclude<Source, undefined>[number]>
+  : Source; // 'replace'
 
 /**
 Merge two arrays recursively.
@@ -277,14 +276,13 @@ type MergeDeepArrayOrTupleRecursive<
   Destination extends UnknownArrayOrTuple,
   Source extends UnknownArrayOrTuple,
   Options extends MergeDeepInternalOptions,
-> =
-  IsBothExtends<NonEmptyTuple, Destination, Source> extends true
-    ? MergeDeepTupleAndTupleRecursive<Destination, Source, Options>
-    : Destination extends NonEmptyTuple
-      ? MergeDeepTupleAndArrayRecursive<Destination, Source, Options>
-      : Source extends NonEmptyTuple
-        ? MergeDeepArrayAndTupleRecursive<Destination, Source, Options>
-        : MergeDeepArrayRecursive<Destination, Source, Options>;
+> = IsBothExtends<NonEmptyTuple, Destination, Source> extends true
+  ? MergeDeepTupleAndTupleRecursive<Destination, Source, Options>
+  : Destination extends NonEmptyTuple
+    ? MergeDeepTupleAndArrayRecursive<Destination, Source, Options>
+    : Source extends NonEmptyTuple
+      ? MergeDeepArrayAndTupleRecursive<Destination, Source, Options>
+      : MergeDeepArrayRecursive<Destination, Source, Options>;
 
 /**
 Merge two array/tuple according to {@link MergeDeepOptions.recurseIntoArrays recurseIntoArrays} option.

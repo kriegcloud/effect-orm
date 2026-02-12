@@ -14,13 +14,9 @@
  * @category Documentation
  * @since 0.1.0
  */
-
-import type { UnsafeTypes } from "@beep/types";
-import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
-import * as P from "effect/Predicate";
 
-type AnyFunction = (this: unknown, ...args: readonly UnsafeTypes.UnsafeAny[]) => unknown;
+type AnyFunction = (this: unknown, ...args: readonly any[]) => unknown;
 
 /**
  * Runtime type for functions returned by `debounce`.
@@ -62,12 +58,12 @@ export interface DebounceOptions {
   readonly maxWait?: Duration.DurationInput | undefined;
 }
 
-const defaultNow = () => DateTime.toEpochMillis(DateTime.unsafeNow());
+const defaultNow = () => Date.now();
 
 const startTimer = (callback: () => void, wait: number) => globalThis.setTimeout(callback, wait);
 
 const cancelTimer = (id: ReturnType<typeof setTimeout> | undefined) => {
-  if (P.isNotUndefined(id)) {
+  if (id !== undefined) {
     globalThis.clearTimeout(id);
   }
 };
@@ -134,12 +130,12 @@ export const debounce = <T extends AnyFunction>(
     if (timeSinceLastCall < 0) {
       return true;
     }
-    return P.isNotUndefined(maxWaitMs) && timeSinceLastInvoke >= maxWaitMs;
+    return maxWaitMs !== undefined && timeSinceLastInvoke >= maxWaitMs;
   };
 
   const trailingEdge = (time: number) => {
     timerId = undefined;
-    if (!trailing || P.isUndefined(lastArgs)) {
+    if (!trailing || lastArgs === undefined) {
       lastArgs = undefined;
       lastThis = undefined;
       return result;
@@ -151,7 +147,7 @@ export const debounce = <T extends AnyFunction>(
     const time = defaultNow();
     if (shouldInvoke(time)) {
       trailingEdge(time);
-    } else if (P.isNotUndefined(lastCallTime)) {
+    } else if (lastCallTime !== undefined) {
       timerId = startTimer(timerExpired, remainingWait(time));
     }
   };
@@ -175,13 +171,13 @@ export const debounce = <T extends AnyFunction>(
   };
 
   const flush = () => {
-    if (P.isUndefined(timerId)) {
+    if (timerId === undefined) {
       return result;
     }
     return trailingEdge(defaultNow());
   };
 
-  const pending = () => P.isNotUndefined(timerId);
+  const pending = () => timerId !== undefined;
 
   const debounced = function (this: ThisParameterType<T>, ...args: Parameters<T>): ReturnType<T> {
     const time = defaultNow();
@@ -192,15 +188,15 @@ export const debounce = <T extends AnyFunction>(
     lastCallTime = time;
 
     if (isInvoking) {
-      if (P.isUndefined(timerId)) {
+      if (timerId === undefined) {
         return (leadingEdge(time) ?? result) as ReturnType<T>;
       }
-      if (P.isNotUndefined(maxWaitMs)) {
+      if (maxWaitMs !== undefined) {
         timerId = startTimer(timerExpired, waitMs);
         return invokeFunc(time) as ReturnType<T>;
       }
     }
-    if (P.isUndefined(timerId)) {
+    if (timerId === undefined) {
       timerId = startTimer(timerExpired, waitMs);
     }
     return result as ReturnType<T>;

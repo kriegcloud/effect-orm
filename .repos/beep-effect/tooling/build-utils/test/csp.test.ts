@@ -520,7 +520,6 @@ describe("convertFetchDirectiveToString", () => {
           childSrc: "'self'",
           styleSrc: "'self'",
           reportTo: "foobar",
-          // biome-ignore lint/suspicious/noExplicitAny: not required to type this
         } as any)
       ).toBe("child-src 'self'; style-src 'self'");
 
@@ -529,7 +528,6 @@ describe("convertFetchDirectiveToString", () => {
           "child-src": "'self'",
           "style-src": "'self'",
           "report-to": "foobar",
-          // biome-ignore lint/suspicious/noExplicitAny: not required to type this
         } as any)
       ).toBe("child-src 'self'; style-src 'self'");
     });

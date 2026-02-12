@@ -1,6 +1,6 @@
 # @beep/shared-client
 
-Client-facing CLIENT layer for cross-cutting concerns, providing RPC infrastructure, file management state, and browser utilities.
+Client-facing SDK layer for cross-cutting concerns, providing RPC infrastructure, file management state, and browser utilities.
 
 ## Purpose
 
@@ -12,7 +12,7 @@ Key responsibilities:
 - **Client Services**: Effect services for files API, image compression, and upload coordination
 - **Browser Utilities**: Location/hash atoms for URL-based routing and navigation
 
-Unlike slice-specific CLIENTs (`@beep/iam-client`, `@beep/documents-client`), this package houses cross-cutting client infrastructure used by multiple domains.
+Unlike slice-specific SDKs (`@beep/iam-client`, `@beep/documents-client`), this package houses cross-cutting client infrastructure used by multiple domains.
 
 ## Installation
 
@@ -135,7 +135,7 @@ const program = Effect.gen(function* () {
 
 ```typescript
 import { filesAtom, startUpload, deleteFiles } from "@beep/shared-client/atom/files";
-import { useAtom, useSetAtom }from "@effect-atom/atom-react";
+import { useAtom, useSetAtom } from "jotai";
 import * as Match from "effect/Match";
 
 function FileManager() {
@@ -172,7 +172,7 @@ function FileManager() {
 
 ```typescript
 import { hashAtom } from "@beep/shared-client/atom";
-import { useAtomValue }from "@effect-atom/atom-react";
+import { useAtomValue } from "jotai";
 import * as O from "effect/Option";
 import * as F from "effect/Function";
 
@@ -217,7 +217,9 @@ import * as Match from "effect/Match";
 | `@beep/schema` | EntityId factories and schema utilities |
 | `@beep/utils` | Pure runtime helpers (thunk, predicates) |
 | `@beep/identity` | Package identity for service tagging |
-| `@beep/errors` | Error types (BeepError) for file operations |
+| `@beep/errors` | Logging and telemetry utilities |
+| `@beep/constants` | Schema-backed enums |
+| `@beep/invariant` | Assertion contracts |
 | `effect` | Core Effect runtime |
 | `@effect/rpc` | RPC client infrastructure |
 | `@effect/platform-browser` | Browser-specific platform services (WebSocket) |
@@ -241,7 +243,8 @@ import * as Match from "effect/Match";
 - Services use client runtime layers for dependency injection
 
 ### With Applications
--  — Consumes file management atoms and client services
+- `apps/web` — Consumes file management atoms and client services
+- `apps/notes` — May use shared RPC infrastructure for collaborative features
 - React components use Jotai hooks to access file state and trigger operations
 
 ## Development
@@ -332,6 +335,6 @@ When extending this package:
 - [ ] Document new exports and patterns in this README
 - [ ] Run lint + check before commits; run build/tests when modifying exports
 - [ ] Update AGENTS.md for package-specific authoring guardrails
-- [ ] Coordinate with slice CLIENT maintainers to avoid duplication
+- [ ] Coordinate with slice SDK maintainers to avoid duplication
 - [ ] Ensure atoms handle SSR gracefully
 - [ ] Verify RPC methods have proper error logging

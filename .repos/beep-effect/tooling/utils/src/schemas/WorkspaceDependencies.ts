@@ -35,7 +35,7 @@ export const WorkspacePkgKeyPrefix = S.Literal("@beep/");
  * import * as S from "effect/Schema"
  *
  * const decode = S.decodeUnknownSync(WorkspacePkgKey)
- * decode("@beep/schema")  // => "@beep/schema"
+ * decode("@beep/common-schema")  // => "@beep/common-schema"
  * ```
  *
  * @category Schemas/Dependencies
@@ -58,24 +58,7 @@ export const WorkspacePkgKey = S.TemplateLiteral(WorkspacePkgKeyPrefix, S.String
  * @category Schemas/Dependencies
  * @since 0.1.0
  */
-export const WorkspacePkgValue = S.Literal("workspace:^");
-
-/**
- * Catalog specifier for external packages managed by pnpm/bun catalog.
- *
- * @example
- * ```typescript
- * import { CatalogValue } from "@beep/tooling-utils"
- * import * as S from "effect/Schema"
- *
- * const decode = S.decodeUnknownSync(CatalogValue)
- * decode("catalog:")  // => "catalog:"
- * ```
- *
- * @category Schemas/Dependencies
- * @since 0.1.0
- */
-export const CatalogValue = S.Literal("catalog:");
+export const WorkspacePkgValue = S.Literal("workspace:^", "workspace:^");
 
 /**
  * Tuple containing a workspace package name and its version specifier.
@@ -86,7 +69,7 @@ export const CatalogValue = S.Literal("catalog:");
  * import * as S from "effect/Schema"
  *
  * const decode = S.decodeUnknownSync(WorkspaceDepTuple)
- * decode(["@beep/schema", "workspace:^"])
+ * decode(["@beep/common-schema", "workspace:^"])
  * ```
  *
  * @category Schemas/Dependencies
@@ -129,25 +112,6 @@ export const NpmDepValuePrefix = S.Literal("^");
 export const NpmDepValue = S.TemplateLiteral(NpmDepValuePrefix, S.String);
 
 /**
- * Union of all valid version specifiers for dependencies.
- *
- * @example
- * ```typescript
- * import { VersionSpecifier } from "@beep/tooling-utils"
- * import * as S from "effect/Schema"
- *
- * const decode = S.decodeUnknownSync(VersionSpecifier)
- * decode("workspace:^")  // => "workspace:^"
- * decode("catalog:")     // => "catalog:"
- * decode("^3.0.0")       // => "^3.0.0"
- * ```
- *
- * @category Schemas/Dependencies
- * @since 0.1.0
- */
-export const VersionSpecifier = S.Union(WorkspacePkgValue, CatalogValue, NpmDepValue);
-
-/**
  * Tuple containing an npm package name and its version specifier.
  *
  * @example
@@ -174,7 +138,7 @@ export const NpmDepTuple = S.Tuple(S.NonEmptyTrimmedString, NpmDepValue);
  * import * as HashSet from "effect/HashSet"
  *
  * const deps = S.decodeUnknownSync(Dependencies)({
- *   workspace: HashSet.fromIterable(["@beep/schema"]),
+ *   workspace: HashSet.fromIterable(["@beep/common-schema"]),
  *   npm: HashSet.fromIterable(["effect"])
  * })
  * ```
@@ -204,7 +168,7 @@ export const Dependencies = S.Struct({
  *
  * const value = S.decodeUnknownSync(RepoDepMapValue)({
  *   dependencies: {
- *     workspace: HashSet.fromIterable(["@beep/schema"]),
+ *     workspace: HashSet.fromIterable(["@beep/common-schema"]),
  *     npm: HashSet.fromIterable(["effect"])
  *   },
  *   devDependencies: {
@@ -247,7 +211,7 @@ export const RepoDepMapValue = S.Struct({
  * import * as HashSet from "effect/HashSet"
  *
  * const depMap = HashMap.make(
- *   ["@beep/schema", {
+ *   ["@beep/common-schema", {
  *     dependencies: {
  *       workspace: HashSet.empty(),
  *       npm: HashSet.fromIterable(["effect"])

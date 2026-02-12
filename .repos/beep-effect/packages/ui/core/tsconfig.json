@@ -3,8 +3,7 @@
   "include": [],
   "exclude": ["src/**/*.test.ts"],
   "compilerOptions": {
-    "skipLibCheck": true,
-    "tsBuildInfoFile": "./build/tsconfig.tsbuildinfo"
+    "skipLibCheck": true
   },
   "references": [
     {

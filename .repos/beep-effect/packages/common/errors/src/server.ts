@@ -20,12 +20,10 @@ import * as Path from "node:path";
 import type { LogFormat } from "@beep/constants";
 import * as HttpClient from "@effect/platform/HttpClient";
 import * as HttpClientError from "@effect/platform/HttpClientError";
-import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FiberId from "effect/FiberId";
-import * as F from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import type * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
@@ -34,7 +32,6 @@ import * as Match from "effect/Match";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
 import * as Record from "effect/Record";
-import * as Str from "effect/String";
 import color from "picocolors";
 import type { AccumulateOptions, AccumulateResult, PrettyLoggerConfig } from "./shared";
 import {
@@ -124,7 +121,7 @@ const STACK_RE_BARE = /^\s*at\s+(.*):(\d+):(\d+)/;
 
 function normalizeFsPath(p: string): string {
   if (!p) return p;
-  if (Str.startsWith("file://")(p)) p = p.replace(/^file:\/\//, "");
+  if (p.startsWith("file://")) p = p.replace(/^file:\/\//, "");
   return p.replace(/\\/g, "/");
 }
 
@@ -136,7 +133,7 @@ function parseTopFrameFromStack(
   | undefined {
   if (!stack) return undefined;
   const normRoot = normalizeFsPath(Path.resolve(repoRoot));
-  const lines = Str.split("\n")(stack);
+  const lines = stack.split("\n");
   for (const raw of lines) {
     const line = raw.trim();
     let m = line.match(STACK_RE_PAREN);
@@ -158,8 +155,8 @@ function parseTopFrameFromStack(
       }
     }
     if (!file || Number.isNaN(ln!) || Number.isNaN(col!)) continue;
-    if (Str.startsWith("node:")(file) || Str.includes("/node_modules/")(file)) continue;
-    if (!Str.includes(normRoot)(file)) continue;
+    if (file.startsWith("node:") || file.includes("/node_modules/")) continue;
+    if (!file.includes(normRoot)) continue;
     return { file, line: ln!, col: col!, func };
   }
   return undefined;
@@ -168,7 +165,7 @@ function parseTopFrameFromStack(
 function renderCodeFrame(file: string, line: number, enableColors: boolean, context = 2): string | undefined {
   try {
     const content = FS.readFileSync(file, "utf8");
-    const lines = Str.split(/\r?\n/)(content);
+    const lines = content.split(/\r?\n/);
     const start = Math.max(1, line - context);
     const end = Math.min(lines.length, line + context);
     const pad = String(end).length;
@@ -181,7 +178,7 @@ function renderCodeFrame(file: string, line: number, enableColors: boolean, cont
       const txt = `${prefix} ${num} | ${codeLine}`;
       out.push(enableColors && i === line ? color.red(txt) : enableColors ? color.gray(txt) : txt);
     }
-    return A.join("\n")(out);
+    return out.join("\n");
   } catch {
     return undefined;
   }
@@ -190,7 +187,7 @@ function renderCodeFrame(file: string, line: number, enableColors: boolean, cont
 function inferFunctionName(file: string, line: number): string | undefined {
   try {
     const content = FS.readFileSync(file, "utf8");
-    const lines = Str.split(/\r?\n/)(content);
+    const lines = content.split(/\r?\n/);
     const index = Math.max(0, line - 1);
     const currentLine = lines[index] ?? "";
     const callMatch = currentLine.match(/([A-Za-z0-9_$]+)\s*\(/);
@@ -228,7 +225,7 @@ export function formatCauseHeading(cause: Cause.Cause<unknown>, options: boolean
   if (Cause.isEmpty(cause)) return "";
   const opts = typeof options === "boolean" ? ({ colors: options } as CauseHeadingOptions) : (options ?? {});
   const enableColors = opts.colors ?? true;
-  const nowIso = DateTime.formatIso(opts.date ? DateTime.unsafeMake(opts.date) : DateTime.unsafeNow());
+  const nowIso = (opts.date ?? new Date()).toISOString();
 
   const { error, message } = extractPrimaryError(cause);
   const stack = error?.stack ?? "";
@@ -263,21 +260,19 @@ export function formatCauseHeading(cause: Cause.Cause<unknown>, options: boolean
     opts.correlationId ? `┃ 🪢 CorrelationId: ${code(opts.correlationId)}` : undefined,
     opts.userId ? `┃ 🙍 UserId: ${code(opts.userId)}` : undefined,
     opts.hostname || opts.pid || opts.nodeVersion
-      ? `┃ 🖥️ Host: ${code(F.pipe([opts.hostname ? `host=${opts.hostname}` : undefined, opts.pid ? `pid=${String(opts.pid)}` : undefined, opts.nodeVersion ? `node=${opts.nodeVersion}` : undefined], A.filter(P.isNotNullable), A.join(", ")))}`
+      ? `┃ 🖥️ Host: ${code([opts.hostname ? `host=${opts.hostname}` : undefined, opts.pid ? `pid=${String(opts.pid)}` : undefined, opts.nodeVersion ? `node=${opts.nodeVersion}` : undefined].filter(Boolean).join(", "))}`
       : undefined,
     `┃ 💬 Message: ${code(message)}`,
     codeFrame ? `┃ 🔎 Code:` : undefined,
     codeFrame
-      ? F.pipe(
-          codeFrame,
-          Str.split("\n"),
-          A.map((l) => `┃ ${l}`),
-          A.join("\n")
-        )
+      ? codeFrame
+          .split("\n")
+          .map((l) => `┃ ${l}`)
+          .join("\n")
       : undefined,
     `┗${border}`,
-  ];
-  return F.pipe(lines, A.filter(P.isString), A.join("\n"));
+  ].filter((x): x is string => typeof x === "string");
+  return lines.join("\n");
 }
 
 /**
@@ -321,7 +316,7 @@ export function makePrettyConsoleLogger(cfg?: Partial<PrettyLoggerConfig> | unde
       partsRight.push(config.colors ? color.dim(fiberTxt) : fiberTxt);
     }
 
-    const line = `${A.join(" ")(partsLeft)}${partsRight.length > 0 ? ` | ${A.join(" ")(partsRight)}` : ""}`;
+    const line = `${partsLeft.join(" ")}${partsRight.length > 0 ? ` | ${partsRight.join(" ")}` : ""}`;
 
     const isWarningOrAbove = logLevel.ordinal >= LogLevel.Warning.ordinal;
     const writer = isWarningOrAbove ? console.error : console.log;
@@ -407,13 +402,12 @@ const loggerForFormat = (format: LogFormat.Type, prettyOverrides?: Partial<Prett
  * @category Documentation/Functions
  * @since 0.1.0
  */
-export const makeEnvLoggerLayerFromEnv: (
-  prettyOverrides?: Partial<PrettyLoggerConfig> | undefined
-) => Effect.Effect<Layer.Layer<never>, never, never> = Effect.fn(function* (prettyOverrides) {
-  const { format } = yield* readEnvLoggerConfig;
-  const logger = loggerForFormat(format, prettyOverrides);
-  return Logger.replace(Logger.defaultLogger, logger);
-});
+export const makeEnvLoggerLayerFromEnv = (prettyOverrides?: Partial<PrettyLoggerConfig> | undefined) =>
+  Effect.gen(function* () {
+    const { format } = yield* readEnvLoggerConfig;
+    const logger = loggerForFormat(format, prettyOverrides);
+    return Logger.replace(Logger.defaultLogger, logger);
+  });
 
 /**
  * Apply the environment-derived logger and minimum level to an Effect.
@@ -440,57 +434,62 @@ export const withEnvLogging =
  * @category Documentation/Functions
  * @since 0.1.0
  */
-export const accumulateEffectsAndReport: <A, E, R>(
+export const accumulateEffectsAndReport = <A, E, R>(
   effects: ReadonlyArray<Effect.Effect<A, E, R>>,
   options?: AccumulateOptions | undefined
-) => Effect.Effect<AccumulateResult<A, E>, never, R> = Effect.fn(function* (effects, options) {
-  const now = yield* DateTime.now;
-  const res = yield* accumulateEffects(effects, { concurrency: options?.concurrency });
+): Effect.Effect<AccumulateResult<A, E>, never, R> =>
+  Effect.gen(function* () {
+    const now = yield* DateTime.now;
+    const res = yield* accumulateEffects(effects, { concurrency: options?.concurrency });
 
-  yield* Effect.logInfo("accumulate summary", {
-    successes: res.successes.length,
-    errors: res.errors.length,
-  });
-
-  for (const [i, cause] of res.errors.entries()) {
-    const getAnn = (key: string): string | undefined => {
-      if (!P.isRecord(options?.annotations)) {
-        return undefined;
-      }
-      return Record.get(key)(options?.annotations).pipe(O.getOrElse(() => undefined));
-    };
-
-    const service = getAnn("service") ?? process.env.APP_NAME;
-    const environment = getAnn("env") ?? getAnn("environment") ?? process.env.APP_ENV ?? process.env.NODE_ENV;
-    const heading = formatCauseHeading(cause, {
-      colors: options?.colors ?? true,
-      date: DateTime.toDateUtc(now),
-      levelLabel: undefined,
-      fiberName: undefined,
-      spansText: undefined,
-      service,
-      environment,
-      hostname: OS.hostname(),
-      pid: process.pid,
-      nodeVersion: process.version,
-      includeCodeFrame: true,
+    yield* Effect.logInfo("accumulate summary", {
+      successes: res.successes.length,
+      errors: res.errors.length,
     });
-    if (heading) yield* Effect.sync(() => console.error(heading));
-    const pretty = formatCausePretty(cause, options?.colors ?? true);
-    yield* Effect.logError(`accumulate error[${i}]`);
-    if (pretty) yield* Effect.sync(() => console.error(pretty));
-  }
 
-  return yield* Effect.succeed(res).pipe(
-    options?.annotations ? Effect.annotateLogs(options.annotations) : (eff) => eff,
-    options?.spanLabel ? Effect.withLogSpan(options.spanLabel) : (eff) => eff
-  );
-});
+    for (const [i, cause] of res.errors.entries()) {
+      const getAnn = (key: string): string | undefined => {
+        if (!P.isRecord(options?.annotations)) {
+          return undefined;
+        }
+        return Record.get(key)(options?.annotations).pipe(O.getOrElse(() => undefined));
+      };
+
+      const service = getAnn("service") ?? process.env.APP_NAME;
+      const environment = getAnn("env") ?? getAnn("environment") ?? process.env.APP_ENV ?? process.env.NODE_ENV;
+      const heading = formatCauseHeading(cause, {
+        colors: options?.colors ?? true,
+        date: DateTime.toDateUtc(now),
+        levelLabel: undefined,
+        fiberName: undefined,
+        spansText: undefined,
+        service,
+        environment,
+        hostname: OS.hostname(),
+        pid: process.pid,
+        nodeVersion: process.version,
+        includeCodeFrame: true,
+      });
+      if (heading) yield* Effect.sync(() => console.error(heading));
+      const pretty = formatCausePretty(cause, options?.colors ?? true);
+      yield* Effect.logError(`accumulate error[${i}]`);
+      if (pretty) yield* Effect.sync(() => console.error(pretty));
+    }
+
+    let eff: Effect.Effect<AccumulateResult<A, E>, never, R> = Effect.succeed(res);
+    if (options?.annotations) {
+      eff = eff.pipe(Effect.annotateLogs(options.annotations));
+    }
+    if (options?.spanLabel) {
+      eff = eff.pipe(Effect.withLogSpan(options.spanLabel));
+    }
+    return yield* eff;
+  });
 
 export const withResponseErrorLogging = <E, R>(client: HttpClient.HttpClient.With<E, R>) =>
   client.pipe(
     HttpClient.tapError((error) => {
-      if (HttpClientError.isHttpClientError(error) && P.isTagged("ResponseError")(error)) {
+      if (HttpClientError.isHttpClientError(error) && error._tag === "ResponseError") {
         return Effect.gen(function* () {
           const responseBody = yield* error.response.text.pipe(
             Effect.catchAllCause(() => Effect.succeed("<failed to read body>"))

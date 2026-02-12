@@ -170,11 +170,7 @@ export declare namespace JsonObject {
  * @category Primitives/Json
  * @since 0.1.0
  */
-export const JsonArray = S.Array(Json).annotations(
-  $I.annotations("json/JsonArray", {
-    description: "Array of JSON-compatible values for serialization",
-  })
-);
+export const JsonArray = S.Array(Json);
 
 /**
  * Namespace describing types for {@link JsonArray}.
@@ -226,11 +222,7 @@ export declare namespace JsonArray {
  * @category Primitives/Json
  * @since 0.1.0
  */
-export const NonEmptyJsonArray = S.NonEmptyArray(Json).annotations(
-  $I.annotations("json/NonEmptyJsonArray", {
-    description: "Non-empty array of JSON-compatible values requiring at least one element",
-  })
-);
+export const NonEmptyJsonArray = S.NonEmptyArray(Json);
 
 /**
  * Namespace describing types for {@link NonEmptyJsonArray}.
@@ -323,10 +315,7 @@ export class JsonPath extends S.String.pipe(S.pattern(path_regex), S.brand("Json
    * @returns Valid JsonPath or throws if invalid.
    */
   static readonly create = (path: Array<string | number>): JsonPath.Type => {
-    const candidatePath = A.join(
-      A.map(path, (p, i) => (Num.isNumber(p) ? `[${p}]` : i === 0 ? p : `.${p}`)),
-      ""
-    );
+    const candidatePath = A.map(path, (p, i) => (Num.isNumber(p) ? `[${p}]` : i === 0 ? p : `.${p}`)).join("");
 
     invariant(JsonPath.is(candidatePath), `Invalid JsonPath: ${candidatePath}`, {
       file: "packages/common/schema/src/custom/Json.schema.ts",
@@ -463,20 +452,23 @@ export declare namespace JsonProp {
  * @since 0.1.0
  */
 export const JsonStringToStringArray = S.transformOrFail(S.Union(S.String, S.Array(S.String)), S.Array(S.String), {
-  decode: Effect.fnUntraced(function* (input) {
-    if (A.isArray(input)) {
-      return yield* S.decodeUnknown(S.Array(S.String))(input).pipe(
+  decode: (input) =>
+    Effect.gen(function* () {
+      if (A.isArray(input)) {
+        return yield* S.decodeUnknown(S.Array(S.String))(input).pipe(
+          Effect.orElse(() => Effect.succeed([] as ReadonlyArray<string>))
+        );
+      }
+
+      const parsed = yield* Effect.try(() => JSON.parse(input as string)).pipe(
+        Effect.orElse(() => Effect.succeed(null))
+      );
+
+      return yield* S.decodeUnknown(S.Array(S.String))(parsed).pipe(
         Effect.orElse(() => Effect.succeed([] as ReadonlyArray<string>))
       );
-    }
-
-    const parsed = yield* S.decode(S.parseJson())(input as string).pipe(Effect.orElse(() => Effect.succeed(null)));
-
-    return yield* S.decodeUnknown(S.Array(S.String))(parsed).pipe(
-      Effect.orElse(() => Effect.succeed([] as ReadonlyArray<string>))
-    );
-  }),
-  encode: (array) => S.encode(S.parseJson())(array).pipe(Effect.mapError((e) => e.issue)),
+    }),
+  encode: (array) => Effect.succeed(JSON.stringify(array)),
   strict: true,
 }).annotations(
   $I.annotations("json/JsonStringToStringArray", {
@@ -499,34 +491,35 @@ export const JsonStringToStringArray = S.transformOrFail(S.Union(S.String, S.Arr
  */
 export const JsonStringToArray = <A>(itemSchema: S.Schema<A, UnsafeTypes.UnsafeAny, never>) =>
   S.transformOrFail(S.Union(S.String, S.Array(S.Unknown)), S.Array(itemSchema), {
-    decode: Effect.fnUntraced(function* (input) {
-      if (A.isArray(input)) {
-        return yield* S.decodeUnknown(S.Array(itemSchema))(input).pipe(
+    decode: (input) =>
+      Effect.gen(function* () {
+        if (A.isArray(input)) {
+          return yield* S.decodeUnknown(S.Array(itemSchema))(input).pipe(
+            Effect.tapError((error) =>
+              Effect.logError("Failed to validate array in JsonStringToArray", { error, input })
+            ),
+            Effect.orElse(() => Effect.succeed([] as ReadonlyArray<A>))
+          );
+        }
+
+        const parsed = yield* Effect.try(() => JSON.parse(input as string)).pipe(
           Effect.tapError((error) =>
-            Effect.logError("Failed to validate array in JsonStringToArray", { error, input })
+            Effect.logError("Failed to parse JSON string in JsonStringToArray", { error, input })
+          ),
+          Effect.orElse(() => Effect.succeed(null))
+        );
+
+        return yield* S.decodeUnknown(S.Array(itemSchema))(parsed).pipe(
+          Effect.tapError((error) =>
+            Effect.logError("Failed to validate parsed JSON in JsonStringToArray", {
+              error,
+              parsed,
+            })
           ),
           Effect.orElse(() => Effect.succeed([] as ReadonlyArray<A>))
         );
-      }
-
-      const parsed = yield* S.decode(S.parseJson())(input as string).pipe(
-        Effect.tapError((error) =>
-          Effect.logError("Failed to parse JSON string in JsonStringToArray", { error, input })
-        ),
-        Effect.orElse(() => Effect.succeed(null))
-      );
-
-      return yield* S.decodeUnknown(S.Array(itemSchema))(parsed).pipe(
-        Effect.tapError((error) =>
-          Effect.logError("Failed to validate parsed JSON in JsonStringToArray", {
-            error,
-            parsed,
-          })
-        ),
-        Effect.orElse(() => Effect.succeed([] as ReadonlyArray<A>))
-      );
-    }),
-    encode: (array) => S.encode(S.parseJson())(array).pipe(Effect.mapError((e) => e.issue)),
+      }),
+    encode: (array) => Effect.succeed(JSON.stringify(array)),
     strict: true,
   }).annotations(
     $I.annotations("json/JsonStringToArray", {

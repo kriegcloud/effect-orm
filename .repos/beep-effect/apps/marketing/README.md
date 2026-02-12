@@ -1,10 +1,10 @@
 # @beep/marketing
 
-Public-facing marketing website built with Next.js 16 and Tailwind CSS.
+Public-facing marketing website built with Next.js 15 and Tailwind CSS.
 
 ## Purpose
 
-This application serves as the marketing landing page and public website for the beep platform. It is a standalone Next.js 16 App Router application that:
+This application serves as the marketing landing page and public website for the beep platform. It is a standalone Next.js 15 App Router application that:
 - Provides product information and marketing content
 - Handles public landing pages and promotional materials
 - Operates independently from the main authenticated application
@@ -24,7 +24,7 @@ bun install
 
 | Technology | Purpose |
 |------------|---------|
-| Next.js 16 | App Router framework |
+| Next.js 15 | App Router framework |
 | React 19 | UI library |
 | Tailwind CSS | Utility-first styling |
 | TypeScript | Type safety |
@@ -37,21 +37,21 @@ bun install
 bun run dev --filter @beep/marketing
 
 # Production build
-bun run build --filter @beep/marketing
+bun run --filter @beep/marketing build
 
 # Start production server
-bun run start --filter @beep/marketing
+bun run --filter @beep/marketing start
 
-# Type check
-bun run check --filter @beep/marketing
+# Type check (from workspace root)
+bun run check
 
-# Lint
-bun run lint --filter @beep/marketing
+# Lint (from workspace root)
+bun run lint
 ```
 
 The development server will start at [http://localhost:3000](http://localhost:3000).
 
-**Note**: The marketing app's `package.json` defines only `dev`, `build`, and `start` scripts. Type checking and linting are run via workspace root with the `--filter` flag.
+**Note**: The marketing app's `package.json` defines only `dev`, `build`, and `start` scripts. Type checking and linting should be run from the workspace root.
 
 ## Project Structure
 
@@ -81,7 +81,12 @@ The application uses a minimal Next.js configuration in `next.config.ts`. Additi
 
 ### TypeScript
 
-The app extends the workspace's `tsconfig.base.jsonc`. Source files are located in the `app/` directory following Next.js App Router conventions.
+The app extends the workspace's `tsconfig.base.jsonc` and defines a path alias:
+```typescript
+"@beep/marketing/*": ["./src/*"]
+```
+
+However, note that the current source files are in the `app/` directory, not `src/`. This path alias is configured but currently unused.
 
 ### Tailwind CSS
 

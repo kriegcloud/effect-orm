@@ -16,17 +16,15 @@
  * @since 0.1.0
  */
 import type { UnsafeTypes } from "@beep/types";
-import { thunk } from "@beep/utils/thunk";
 import * as A from "effect/Array";
 import * as F from "effect/Function";
 import * as O from "effect/Option";
-import * as P from "effect/Predicate";
 import * as Str from "effect/String";
 
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 
 const isObjectLike = (value: unknown): value is Record<PropertyKey, UnsafeTypes.UnsafeAny> =>
-  P.isNotNull(value) && P.isObject(value);
+  value !== null && typeof value === "object";
 
 const toPropertyKey = (segment: string): PropertyKey => {
   const numericValue = Number(segment);
@@ -37,13 +35,13 @@ const toPropertyKey = (segment: string): PropertyKey => {
 };
 
 const normalizePath = (path: string | ReadonlyArray<PropertyKey>): ReadonlyArray<PropertyKey> => {
-  if (!P.isString(path)) {
+  if (typeof path !== "string") {
     return path;
   }
 
   return F.pipe(
     path,
-    Str.replace(/\[(\d+)]/g, ".$1"),
+    Str.replace(/\[(\d+)\]/g, ".$1"),
     Str.split("."),
     A.filter((segment) => !Str.isEmpty(segment)),
     A.map(toPropertyKey)
@@ -69,21 +67,21 @@ export const getPath = <T, D = undefined>(
 ): T | D | undefined =>
   F.pipe(
     normalizePath(path),
-    A.reduce<O.Option<UnsafeTypes.UnsafeAny>, PropertyKey>(O.some(value), (current, segment) =>
+    A.reduce<O.Option<UnsafeTypes.UnsafeAny>, PropertyKey>(O.some(value as UnsafeTypes.UnsafeAny), (current, segment) =>
       F.pipe(
         current,
         O.filter((currentValue) => currentValue != null),
         O.flatMap((currentValue) => {
-          if (P.isString(segment) && FORBIDDEN_KEYS.has(segment)) {
+          if (typeof segment === "string" && FORBIDDEN_KEYS.has(segment)) {
             return O.none();
           }
-          const nextValue = currentValue[segment];
+          const nextValue = (currentValue as Record<PropertyKey, UnsafeTypes.UnsafeAny>)[segment];
           return O.fromNullable(nextValue);
         })
       )
     ),
     O.match({
-      onNone: thunk(defaultValue),
+      onNone: () => defaultValue,
       onSome: (result) => result as T | D,
     })
   );
@@ -97,9 +95,10 @@ const ensureContainer = (
   if (isObjectLike(current)) {
     return current as Record<PropertyKey, UnsafeTypes.UnsafeAny>;
   }
-  const container = P.isNumber(nextKey)
-    ? A.empty<UnsafeTypes.UnsafeAny>()
-    : ({} as Record<PropertyKey, UnsafeTypes.UnsafeAny>);
+  const container =
+    typeof nextKey === "number"
+      ? ([] as Array<UnsafeTypes.UnsafeAny>)
+      : ({} as Record<PropertyKey, UnsafeTypes.UnsafeAny>);
   parent[key] = container;
   return container;
 };
@@ -123,18 +122,19 @@ export const setPath = (
   value: UnsafeTypes.UnsafeAny
 ): UnsafeTypes.UnsafeAny => {
   const segments = normalizePath(path);
-  if (A.isEmptyReadonlyArray(segments)) {
+  if (segments.length === 0) {
     return target;
   }
 
-  const root: Record<PropertyKey, UnsafeTypes.UnsafeAny> = isObjectLike(target) && !A.isArray(target) ? target : {};
+  const root: Record<PropertyKey, UnsafeTypes.UnsafeAny> =
+    isObjectLike(target) && !Array.isArray(target) ? (target as Record<PropertyKey, UnsafeTypes.UnsafeAny>) : {};
 
   const assign = (
     container: Record<PropertyKey, UnsafeTypes.UnsafeAny> | Array<UnsafeTypes.UnsafeAny>,
     index: number
   ): void => {
     const key = segments[index] as PropertyKey | undefined;
-    if (P.isUndefined(key) || (P.isString(key) && FORBIDDEN_KEYS.has(key))) {
+    if (key === undefined || (typeof key === "string" && FORBIDDEN_KEYS.has(key))) {
       return;
     }
     if (index === segments.length - 1) {

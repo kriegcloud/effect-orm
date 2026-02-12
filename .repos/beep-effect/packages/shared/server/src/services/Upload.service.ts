@@ -84,8 +84,7 @@ const serviceEffect: UploadServiceEffect = Effect.gen(function* () {
       Bucket,
       Key,
     });
-    const resultJson = yield* S.encode(S.parseJson({ space: 2 }))(result);
-    yield* Effect.logInfo(`Deleted file successfully from path: ${resultJson}`);
+    yield* Effect.logInfo(`Deleted file successfully from path: ${JSON.stringify(result, null, 2)}`);
     return result;
   });
 

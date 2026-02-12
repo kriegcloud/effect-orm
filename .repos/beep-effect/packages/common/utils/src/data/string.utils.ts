@@ -18,7 +18,6 @@ import * as A from "effect/Array";
 import * as F from "effect/Function";
 import * as Match from "effect/Match";
 import * as O from "effect/Option";
-import * as P from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Str from "effect/String";
 import * as ArrayUtils from "./array.utils";
@@ -48,7 +47,7 @@ export const getNameInitials = (name: string | null | undefined): string => {
         Str.split(" "),
         A.filter((word) => word.length > 0),
         A.take(2),
-        A.map((word) => F.pipe(word[0] ?? "", Str.toUpperCase)),
+        A.map((word) => word[0]?.toUpperCase() ?? ""),
         A.join("")
       )
     ),
@@ -184,11 +183,10 @@ export const stripMessageFormatting: StripMessageFormatting = F.flow(
  * @since 0.1.0
  */
 export const interpolateTemplate = (template: string, data: Record<string, unknown>): string => {
-  // Use native .replace() for regex with callback function - Effect's Str.replace doesn't support callbacks
-  return template.replace(/\{\{([^}]+)}}/g, (_match: string, variablePath: string): string => {
-    const trimmedPath = Str.trim(variablePath);
+  return template.replace(/\{\{([^}]+)}}/g, (match, variablePath: string) => {
+    const trimmedPath = variablePath.trim();
     const value = getNestedValue(data, trimmedPath);
-    return value !== undefined ? String(value) : _match;
+    return value !== undefined ? String(value) : match;
   });
 };
 
@@ -210,21 +208,19 @@ export const interpolateTemplate = (template: string, data: Record<string, unkno
  * @since 0.1.0
  */
 export const getNestedValue = (obj: Record<string, unknown>, path: string): unknown => {
-  const parts = F.pipe(path, Str.split("."));
+  const parts = path.split(".");
   let current: unknown = obj;
 
   for (const part of parts) {
     // Handle array notation like [0], [1], etc.
-    if (Str.startsWith("[")(part) && Str.endsWith("]")(part)) {
-      // Extract index between brackets: "[0]" -> "0"
-      const partLen = Str.length(part);
-      const index = Number.parseInt(Str.slice(1, partLen - 1)(part), 10);
+    if (part.startsWith("[") && part.endsWith("]")) {
+      const index = Number.parseInt(part.slice(1, -1), 10);
       if (A.isArray(current) && index >= 0 && index < current.length) {
         current = current[index];
       } else {
         return undefined;
       }
-    } else if (current && P.isObject(current) && part in current) {
+    } else if (current && typeof current === "object" && part in current) {
       current = (current as Record<string, unknown>)[part];
     } else {
       return undefined;
@@ -492,7 +488,7 @@ export function pluralize(word: string): string {
   // Handle empty strings
   if (Str.isEmpty(word)) return word;
 
-  const lower = Str.toLowerCase(word);
+  const lower = word.toLowerCase();
 
   // Check for irregular plurals (case-insensitive)
   if (irregularPlurals[lower]) {
@@ -500,43 +496,33 @@ export function pluralize(word: string): string {
   }
 
   // Words ending in 'y' preceded by consonant
-  if (word.length > 1 && Str.endsWith("y")(word)) {
+  if (word.length > 1 && word.endsWith("y")) {
     const beforeY = word[word.length - 2] || "";
-    // Check if beforeY is NOT a vowel (i.e., is a consonant)
-    if (!Str.includes(Str.toLowerCase(beforeY))("aeiou")) {
-      const wordLen = Str.length(word);
-      return `${Str.slice(0, wordLen - 1)(word)}ies`;
+    if (!"aeiou".includes(beforeY.toLowerCase())) {
+      return `${word.slice(0, -1)}ies`;
     }
   }
 
   // Words ending in s, x, z, ch, sh
-  if (/[sxz]$|[cs]h$/.test(word)) {
+  if (word.match(/[sxz]$|[cs]h$/)) {
     return `${word}es`;
   }
 
   // Words ending in 'f' or 'fe'
-  if (Str.endsWith("f")(word)) {
-    const wordLen = Str.length(word);
-    return `${Str.slice(0, wordLen - 1)(word)}ves`;
+  if (word.endsWith("f")) {
+    return `${word.slice(0, -1)}ves`;
   }
-  if (Str.endsWith("fe")(word)) {
-    const wordLen = Str.length(word);
-    return `${Str.slice(0, wordLen - 2)(word)}ves`;
+  if (word.endsWith("fe")) {
+    return `${word.slice(0, -2)}ves`;
   }
 
   // Words ending in 'o' preceded by consonant
-  if (word.length > 1 && Str.endsWith("o")(word)) {
+  if (word.length > 1 && word.endsWith("o")) {
     const beforeO = word[word.length - 2] || "";
-    // Check if beforeO is NOT a vowel (i.e., is a consonant)
-    if (!Str.includes(Str.toLowerCase(beforeO))("aeiou")) {
+    if (!"aeiou".includes(beforeO.toLowerCase())) {
       // Common exceptions that just add 's'
-      const oExceptions: readonly string[] = ["photo", "piano", "halo", "solo", "pro", "auto"];
-      if (
-        !F.pipe(
-          oExceptions,
-          A.some((x) => x === lower)
-        )
-      ) {
+      const oExceptions = ["photo", "piano", "halo", "solo", "pro", "auto"];
+      if (!oExceptions.includes(lower)) {
         return `${word}es`;
       }
     }
@@ -564,7 +550,7 @@ export function singularize(word: string): string {
   // Handle empty strings
   if (!word) return word;
 
-  const lower = Str.toLowerCase(word);
+  const lower = word.toLowerCase();
 
   // Check for irregular singulars (case-insensitive)
   if (irregularSingulars[lower]) {
@@ -573,47 +559,38 @@ export function singularize(word: string): string {
 
   // Check if word is already a singular form from our irregular plurals
   // This prevents singularizing words that are already singular
-  const singularValues: readonly string[] = F.pipe(irregularPlurals, Record.values);
-  if (
-    F.pipe(
-      singularValues,
-      A.some((x) => x === lower)
-    )
-  ) {
+  const singularValues = F.pipe(irregularPlurals, Record.values);
+  if (F.pipe(singularValues, A.contains(lower))) {
     return word;
   }
 
   // Words ending in 'us' are typically already singular (Latin origin)
   // Common examples: campus, status, virus, focus, bonus, genus, etc.
-  if (Str.endsWith("us")(word)) {
+  if (word.endsWith("us")) {
     return word;
   }
 
   // Words ending in 'ies'
-  if (Str.endsWith("ies")(word)) {
-    const wordLen = Str.length(word);
-    return `${Str.slice(0, wordLen - 3)(word)}y`;
+  if (word.endsWith("ies")) {
+    return `${word.slice(0, -3)}y`;
   }
 
   // Words ending in 'ves'
-  if (Str.endsWith("ves")(word)) {
-    const wordLen = Str.length(word);
-    return `${Str.slice(0, wordLen - 3)(word)}f`;
+  if (word.endsWith("ves")) {
+    return `${word.slice(0, -3)}f`;
   }
 
   // Words ending in 'es'
-  if (Str.endsWith("es")(word)) {
-    const wordLen = Str.length(word);
-    const base = Str.slice(0, wordLen - 2)(word);
+  if (word.endsWith("es")) {
+    const base = word.slice(0, -2);
     // Check if base ends in s, x, z, ch, sh
-    if (/[sxz]$|[cs]h$/.test(base)) {
+    if (base.match(/[sxz]$|[cs]h$/)) {
       return base;
     }
     // Check if base ends in 'o' preceded by consonant
-    if (base.length > 1 && Str.endsWith("o")(base)) {
+    if (base.length > 1 && base.endsWith("o")) {
       const beforeO = base[base.length - 2] || "";
-      // Check if beforeO is NOT a vowel (i.e., is a consonant)
-      if (!Str.includes(Str.toLowerCase(beforeO))("aeiou")) {
+      if (!"aeiou".includes(beforeO.toLowerCase())) {
         return base;
       }
     }
@@ -622,9 +599,8 @@ export function singularize(word: string): string {
   }
 
   // Words ending in 's' (but not 'ss')
-  if (Str.endsWith("s")(word) && !Str.endsWith("ss")(word)) {
-    const wordLen = Str.length(word);
-    return Str.slice(0, wordLen - 1)(word);
+  if (word.endsWith("s") && !word.endsWith("ss")) {
+    return word.slice(0, -1);
   }
 
   // If no plural pattern found, return as is

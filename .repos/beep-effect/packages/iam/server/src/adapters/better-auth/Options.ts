@@ -1,20 +1,20 @@
 import { AuthProviderNameValue, EnvValue } from "@beep/constants";
 import * as IamEntities from "@beep/iam-domain/entities";
-import * as Member from "@beep/iam-domain/entities/member";
+import * as Member from "@beep/iam-domain/entities/Member";
 import { IamDb } from "@beep/iam-server/db/Db";
 import { IamDbSchema } from "@beep/iam-tables";
 import { BS } from "@beep/schema";
 import { IamEntityIds, SharedEntityIds } from "@beep/shared-domain";
-import * as Organization from "@beep/shared-domain/entities/organization";
+import * as Organization from "@beep/shared-domain/entities/Organization";
 import { serverEnv } from "@beep/shared-env/ServerEnv";
 import { LangValueToAdapterLocale } from "@beep/ui-core/i18n/constants";
+
 import { detectLanguage } from "@beep/ui-core/i18n/server";
-import { oauthProvider } from "@better-auth/oauth-provider";
 import { passkey } from "@better-auth/passkey";
-import { scim } from "@better-auth/scim";
 import { sso } from "@better-auth/sso";
-// import { stripe } from "@better-auth/stripe";
-import type { Auth, BetterAuthOptions, BetterAuthPlugin } from "better-auth";
+import { stripe } from "@better-auth/stripe";
+// import {dubAnalytics} from "@dub/better-auth";
+import type { BetterAuthOptions } from "better-auth";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
@@ -27,6 +27,7 @@ import { haveIBeenPwned } from "better-auth/plugins/haveibeenpwned";
 import { jwt } from "better-auth/plugins/jwt";
 import { multiSession } from "better-auth/plugins/multi-session";
 import { oAuthProxy } from "better-auth/plugins/oauth-proxy";
+import { oidcProvider } from "better-auth/plugins/oidc-provider";
 import { oneTimeToken } from "better-auth/plugins/one-time-token";
 import { organization } from "better-auth/plugins/organization";
 import { phoneNumber } from "better-auth/plugins/phone-number";
@@ -49,7 +50,7 @@ import * as P from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
-// import { Stripe } from "stripe";
+import { Stripe } from "stripe";
 import {
   AuthEmailService,
   type AuthEmailServiceShape,
@@ -58,7 +59,7 @@ import {
   SendVerificationEmailPayload,
 } from "./Emails";
 
-export class LocalizationError extends Data.TaggedError("LocalizationError")<{
+export class LocalizationError extends Data.TaggedError("NextCookiesError")<{
   readonly type: "failed_to_detect_language" | "unknown";
   readonly message: string;
   readonly cause: unknown;
@@ -73,15 +74,15 @@ const normalizeUrl = (url: { toString: () => string }, fallback: { toString: () 
   }
 };
 
-// const PRO_PRICE_ID = {
-//   default: "price_1RoxnRHmTADgihIt4y8c0lVE",
-//   annual: "price_1RoxnoHmTADgihItzFvVP8KT",
-// } as const;
-//
-// const PLUS_PRICE_ID = {
-//   default: "price_1RoxnJHmTADgihIthZTLmrPn",
-//   annual: "price_1Roxo5HmTADgihItEbJu5llL",
-// } as const;
+const PRO_PRICE_ID = {
+  default: "price_1RoxnRHmTADgihIt4y8c0lVE",
+  annual: "price_1RoxnoHmTADgihItzFvVP8KT",
+} as const;
+
+const PLUS_PRICE_ID = {
+  default: "price_1RoxnJHmTADgihIthZTLmrPn",
+  annual: "price_1Roxo5HmTADgihItEbJu5llL",
+} as const;
 
 const additionalFieldsCommon = {
   _rowId: {
@@ -121,6 +122,7 @@ const additionalFieldsCommon = {
     required: false,
   },
 } as const;
+
 export const makeAuth = ({
   iamDb,
   emailService,
@@ -136,7 +138,7 @@ export const makeAuth = ({
         }
       | undefined
   ) => Promise<A>;
-}): Auth => {
+}) => {
   const { client, execute } = iamDb;
   const { sendResetPassword, sendInvitation, sendVerification, sendChangeEmailVerification } = emailService;
   const isDebug = P.or(Equal.equals(LogLevel.Debug), Equal.equals(LogLevel.All))(serverEnv.app.logLevel);
@@ -151,32 +153,8 @@ export const makeAuth = ({
       debugLogs: isDebug,
       provider: "pg",
       usePlural: false,
-      schema: {
-        shared_user: IamDbSchema.user,
-        shared_organization: IamDbSchema.organization,
-        shared_team: IamDbSchema.team,
-        iam_account: IamDbSchema.account,
-        shared_session: IamDbSchema.session,
-        iam_wallet_address: IamDbSchema.walletAddress,
-        iam_verification: IamDbSchema.verification,
-        iam_two_factor: IamDbSchema.twoFactor,
-        iam_team_member: IamDbSchema.teamMember,
-        iam_subscription: IamDbSchema.subscription,
-        iam_sso_provider: IamDbSchema.ssoProvider,
-        iam_scim_provider: IamDbSchema.scimProvider,
-        iam_rate_limit: IamDbSchema.rateLimit,
-        iam_oauth_consent: IamDbSchema.oauthConsent,
-        iam_oauth_client: IamDbSchema.oauthClient,
-        iam_oauth_access_token: IamDbSchema.oauthAccessToken,
-        iam_oauth_refresh_token: IamDbSchema.oauthRefreshToken,
-        iam_passkey: IamDbSchema.passkey,
-        iam_organization_role: IamDbSchema.organizationRole,
-        iam_member: IamDbSchema.member,
-        iam_jwks: IamDbSchema.jwks,
-        iam_device_code: IamDbSchema.deviceCode,
-        iam_invitation: IamDbSchema.invitation,
-        iam_api_key: IamDbSchema.apiKey,
-      },
+      schema: IamDbSchema,
+      camelCase: true,
     }),
     baseURL: serverEnv.app.authUrl.toString(),
     basePath: "/api/v1/auth",
@@ -187,14 +165,9 @@ export const makeAuth = ({
       enabled: true,
       window: 10, // time window in seconds
       max: 100, // max requests in the window
-      modelName: IamEntityIds.RateLimitId.tableName,
     },
     account: {
-      modelName: IamEntityIds.AccountId.tableName,
-      // NOTE: Better Auth account model does NOT support additionalFields in core options.
-      // The Table.make default columns (_rowId, deletedAt, createdBy, updatedBy, deletedBy,
-      // version, source) exist in our Drizzle schema but cannot be reflected in Better Auth's
-      // API schema. These columns are handled at the database level only.
+      additionalFields: additionalFieldsCommon,
       accountLinking: {
         enabled: true,
         allowDifferentEmails: true,
@@ -206,21 +179,13 @@ export const makeAuth = ({
     },
     session: {
       modelName: SharedEntityIds.SessionId.tableName,
-      // Required by oauthProvider plugin - ensures sessions are stored in DB
-      storeSessionInDatabase: true,
       additionalFields: {
         ...additionalFieldsCommon,
-        // Plugin-managed fields (organization)
-        activeOrganizationId: {
-          type: "string",
-          required: false,
-        },
         activeTeamId: {
           type: "string",
           required: false,
         },
-        // Plugin-managed fields (admin)
-        impersonatedBy: {
+        activeOrganizationId: {
           type: "string",
           required: false,
         },
@@ -229,6 +194,7 @@ export const makeAuth = ({
         enabled: true,
         maxAge: Duration.days(7).pipe(Duration.toSeconds),
         strategy: "jwe", // can be "jwt" or "compact"
+        refreshCache: true,
       },
       expiresIn: Duration.days(30).pipe(Duration.toSeconds),
       updateAge: Duration.days(1).pipe(Duration.toSeconds),
@@ -258,19 +224,12 @@ export const makeAuth = ({
       database: {
         generateId: false,
       },
-      defaultCookieAttributes:
-        serverEnv.app.env === EnvValue.Enum.dev
-          ? {
-              httpOnly: true,
-              sameSite: "lax",
-              secure: false,
-            }
-          : {
-              httpOnly: true,
-              partitioned: true,
-              sameSite: "none",
-              secure: true,
-            },
+      defaultCookieAttributes: {
+        httpOnly: true,
+        partitioned: true,
+        sameSite: "none",
+        secure: true,
+      },
     },
     user: {
       changeEmail: {
@@ -287,7 +246,6 @@ export const makeAuth = ({
       },
       modelName: SharedEntityIds.UserId.tableName,
       additionalFields: {
-        // Custom fields
         uploadLimit: {
           type: "number",
           required: false,
@@ -296,61 +254,39 @@ export const makeAuth = ({
           type: "string",
           required: false,
         },
-        // Plugin-managed fields (admin)
+        lastLoginMethod: {
+          type: "string",
+          required: false,
+        },
         role: {
           type: "string",
           required: false,
         },
-        banned: {
-          type: "boolean",
-          required: false,
-        },
-        banReason: {
-          type: "string",
-          required: false,
-        },
-        banExpires: {
-          type: "date",
-          required: false,
-        },
-        // Plugin-managed fields (anonymous)
         isAnonymous: {
           type: "boolean",
           required: false,
         },
-        // Plugin-managed fields (phoneNumber)
-        phoneNumber: {
-          type: "string",
+        twoFactorEnabled: {
+          type: "boolean",
           required: false,
         },
         phoneNumberVerified: {
           type: "boolean",
           required: false,
         },
-        // Plugin-managed fields (twoFactor)
-        twoFactorEnabled: {
+        banned: {
           type: "boolean",
           required: false,
         },
-        // Plugin-managed fields (username)
-        username: {
-          type: "string",
-          required: false,
-        },
-        displayUsername: {
-          type: "string",
-          required: false,
-        },
-        // Plugin-managed fields (lastLoginMethod)
-        lastLoginMethod: {
-          type: "string",
+        banExpires: {
+          type: "date",
           required: false,
         },
         ...additionalFieldsCommon,
       },
     },
     emailVerification: {
-      sendOnSignUp: false, // TODO: TEMP DISABLED FOR DEBUGGING
+      sendOnSignUp: true,
       sendVerificationEmail: async (params) =>
         void (await runPromise(
           Effect.flatMap(
@@ -491,108 +427,46 @@ export const makeAuth = ({
     },
     plugins: [
       username(),
-      // Schema configuration: PARTIAL support (modelName + fields only)
-      // - additionalFields NOT supported by this plugin
-      // - OrgTable.make defaults (_rowId, deletedAt, createdAt, updatedAt, createdBy,
-      //   updatedBy, deletedBy, version, source) exist in DB but are not exposed via
-      //   Better Auth API. These provide audit trail at database level only.
-      // See: packages/iam/tables/src/tables/twoFactor.table.ts
       twoFactor(),
-      // Schema configuration: PARTIAL support (modelName + fields only)
-      // - additionalFields NOT supported by this plugin (InferOptionSchema)
-      // - OrgTable.make defaults (_rowId, deletedAt, createdAt, updatedAt, createdBy,
-      //   updatedBy, deletedBy, version, source, organizationId) exist in DB but are
-      //   not exposed via Better Auth API.
-      // - Custom column not in Better Auth core schema:
-      //   - stripeSubscriptionId (text) - additional Stripe subscription identifier
-      // - Core fields: plan, referenceId, stripeCustomerId, status, periodStart,
-      //   periodEnd, cancelAtPeriodEnd, seats
-      // See: packages/iam/tables/src/tables/subscription.table.ts
-      // TODO: TEMP DISABLED FOR DEBUGGING - Stripe plugin causing JSON parse error
-      // stripe({
-      //   stripeClient: new Stripe(Redacted.value(serverEnv.payment.stripe.key) || "sk_test_"),
-      //   stripeWebhookSecret: Redacted.value(serverEnv.payment.stripe.webhookSecret),
-      //   subscription: {
-      //     enabled: false,
-      //     plans: [
-      //       {
-      //         name: "plus",
-      //         priceId: PLUS_PRICE_ID.default,
-      //         annualDiscountPriceId: PLUS_PRICE_ID.annual,
-      //         freeTrial: {
-      //           days: 7,
-      //         },
-      //       },
-      //       {
-      //         name: "pro",
-      //         priceId: PRO_PRICE_ID.default,
-      //         annualDiscountPriceId: PRO_PRICE_ID.annual,
-      //         freeTrial: {
-      //           days: 7,
-      //         },
-      //       },
-      //     ],
-      //   },
-      // }),
-      // Schema configuration: PARTIAL support (modelName + fields only)
-      // - additionalFields NOT supported by this plugin (InferOptionSchema)
-      // - Table.make defaults (_rowId, deletedAt, createdAt, updatedAt, createdBy,
-      //   updatedBy, deletedBy, version, source) exist in DB but are not exposed via
-      //   Better Auth API.
-      // - Custom columns not in Better Auth core schema:
-      //   - chainId (integer) - blockchain chain ID for multi-chain support
-      //   - isPrimary (boolean) - flag to identify user's primary wallet
-      // - Core fields: id, address, userId, createdAt
-      // - Unique constraint on (userId, address, chainId) for multi-chain wallets
-      // See: packages/iam/tables/src/tables/walletAddress.table.ts
+      stripe({
+        stripeClient: new Stripe(Redacted.value(serverEnv.payment.stripe.key) || "sk_test_"),
+        stripeWebhookSecret: Redacted.value(serverEnv.payment.stripe.webhookSecret),
+        subscription: {
+          enabled: false,
+          plans: [
+            {
+              name: "plus",
+              priceId: PLUS_PRICE_ID.default,
+              annualDiscountPriceId: PLUS_PRICE_ID.annual,
+              freeTrial: {
+                days: 7,
+              },
+            },
+            {
+              name: "pro",
+              priceId: PRO_PRICE_ID.default,
+              annualDiscountPriceId: PRO_PRICE_ID.annual,
+              freeTrial: {
+                days: 7,
+              },
+            },
+          ],
+        },
+      }),
       siwe({
         domain: serverEnv.app.domain,
         getNonce: async () => {
-          // Generate cryptographically secure random nonce to prevent replay attacks
-          const randomBytes = crypto.getRandomValues(new Uint8Array(32));
-          return Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+          return "beep";
         },
         verifyMessage: async () => {
-          // TODO: Implement proper SIWE message verification
-          // This currently disables SIWE authentication - implement with viem or ethers.js
-          // to verify the signature before enabling in production
           return false;
         },
       }),
-      // Schema configuration: MINIMAL support (direct properties on options, not InferOptionSchema)
-      // - Only modelName and fields supported (via direct properties)
-      // - additionalFields NOT supported by this plugin
-      // - Table.make defaults (_rowId, deletedAt, createdAt, updatedAt, createdBy,
-      //   updatedBy, deletedBy, version, source) exist in DB but are not exposed via
-      //   Better Auth API.
-      // - Custom column not in Better Auth core schema:
-      //   - providerId (text, unique) - unique identifier for the SSO provider
-      // - Core fields: id, issuer, oidcConfig, samlConfig, userId, organizationId, domain
-      // See: packages/iam/tables/src/tables/ssoProvider.table.ts
       sso({}),
-      // Schema configuration: PARTIAL support (modelName + fields only)
-      // - additionalFields NOT supported by this plugin
-      // - Table.make defaults (_rowId, deletedAt, updatedAt, createdBy, updatedBy,
-      //   deletedBy, version, source) exist in DB but are not exposed via Better Auth API.
-      // - Custom column `aaguid` (Authenticator Attestation GUID) exists in Drizzle but
-      //   is not part of Better Auth's passkey plugin schema.
-      // - Core Better Auth fields (id, name, publicKey, userId, credentialID, counter,
-      //   deviceType, backedUp, transports, createdAt) are handled by the plugin.
-      // See: packages/iam/tables/src/tables/passkey.table.ts
       passkey({
         rpID: serverEnv.app.env === EnvValue.Enum.dev ? "localhost" : serverEnv.app.domain,
         rpName: `${serverEnv.app.name} Auth`,
       }),
-      oauthProvider({
-        loginPage: "/sign-in",
-        consentPage: "/consent",
-        // We expose the required well-known endpoint in the hosting server:
-        // `/.well-known/oauth-authorization-server/<issuer-path>`.
-        // Once that exists, Better Auth recommends silencing the warning.
-        silenceWarnings: {
-          oauthAuthServerConfig: true,
-        },
-      }) as BetterAuthPlugin,
       phoneNumber(
         //  {} satisfies PhoneNumberOptions
       ),
@@ -620,11 +494,9 @@ export const makeAuth = ({
         requireEmailVerificationOnInvitation: true,
         schema: {
           verification: {
-            modelName: IamEntityIds.VerificationId.tableName,
             additionalFields: additionalFieldsCommon,
           },
           organization: {
-            modelName: SharedEntityIds.OrganizationId.tableName,
             additionalFields: {
               type: {
                 type: "string",
@@ -665,7 +537,6 @@ export const makeAuth = ({
             },
           },
           member: {
-            modelName: IamEntityIds.MemberId.tableName,
             additionalFields: {
               // Enhanced member tracking fields (see iam/tables/src/tables/member.table.ts)
               status: { type: "string", required: true, defaultValue: "active" },
@@ -678,21 +549,11 @@ export const makeAuth = ({
             },
           },
           invitation: {
-            modelName: IamEntityIds.InvitationId.tableName,
-            additionalFields: {
-              // Align with iam/tables/src/tables/invitation.table.ts
-              teamId: { type: "string", required: false }, // Optional team-specific invitation
-              ...additionalFieldsCommon,
-            },
+            additionalFields: additionalFieldsCommon,
           },
           team: {
-            modelName: SharedEntityIds.TeamId.tableName,
             additionalFields: {
               // Align with shared team table (see shared/tables/src/tables/team.table.ts)
-              // NOTE: slug is notNull in Drizzle but marked required: false here since
-              // Better Auth doesn't auto-generate it. Callers should provide it or a
-              // beforeCreateTeam hook should generate it from the name.
-              slug: { type: "string", required: false },
               description: { type: "string", required: false },
               metadata: { type: "string", required: false },
               logo: { type: "string", required: false },
@@ -700,21 +561,7 @@ export const makeAuth = ({
             },
           },
           organizationRole: {
-            modelName: IamEntityIds.OrganizationRoleId.tableName,
-            additionalFields: {
-              // Align with iam/tables/src/tables/organizationRole.table.ts
-              role: { type: "string", required: true }, // Role name (e.g., 'admin', 'member')
-              permission: { type: "string", required: true }, // Permission string for this role
-              ...additionalFieldsCommon,
-            },
-          },
-          teamMember: {
-            modelName: IamEntityIds.TeamMemberId.tableName,
-            // NOTE: Better Auth organization plugin does NOT support additionalFields for teamMember.
-            // Custom columns beyond core fields (id, teamId, userId, createdAt) will work at the
-            // database level but will NOT appear in Better Auth's OpenAPI documentation or be
-            // validated/transformed by Better Auth. OrgTable.make defaults are still in the DB
-            // but not exposed via the API.
+            additionalFields: additionalFieldsCommon,
           },
         },
         dynamicAccessControl: {
@@ -772,6 +619,9 @@ export const makeAuth = ({
           })
         ),
       }),
+      oidcProvider({
+        loginPage: "/sign-in",
+      }),
       oAuthProxy({
         productionURL: normalizeUrl(productionURL, fallback),
         currentURL: normalizeUrl(currentURL, fallback),
@@ -798,22 +648,7 @@ export const makeAuth = ({
           ),
       }),
       lastLoginMethod(),
-      // Schema configuration: PARTIAL support (modelName + fields only)
-      // - additionalFields NOT supported by this plugin (InferOptionSchema)
-      // - Table.make defaults (_rowId, deletedAt, createdAt, updatedAt, createdBy,
-      //   updatedBy, deletedBy, version, source) exist in DB but are not exposed via
-      //   Better Auth API.
-      // - Custom column not in Better Auth core schema:
-      //   - expiresAt (datetime) - key expiration timestamp for key rotation
-      // - Core fields: id, publicKey, privateKey, createdAt
-      // See: packages/iam/tables/src/tables/jwks.table.ts
-      jwt({
-        schema: {
-          jwks: {
-            modelName: IamEntityIds.JwksId.tableName,
-          },
-        },
-      }),
+      jwt(),
       haveIBeenPwned({
         customPasswordCompromisedMessage:
           "The password you entered has been compromised. Please choose a different password.",
@@ -821,62 +656,23 @@ export const makeAuth = ({
       genericOAuth({
         config: [],
       }),
-      // Schema configuration: PARTIAL support (modelName + fields only)
-      // - additionalFields NOT supported by this plugin (InferOptionSchema)
-      // - Table.make defaults (_rowId, deletedAt, createdAt, updatedAt, createdBy,
-      //   updatedBy, deletedBy, version, source) exist in DB but are not exposed via
-      //   Better Auth API.
-      // - Custom columns not in Better Auth core schema:
-      //   - status (enum: pending, approved, denied) - authorization status with custom enum
-      //   - pollingInterval (integer) - custom device-specific polling interval override
-      // - Column naming note: Drizzle uses `scope` (singular), Better Auth uses `scopes` (plural)
-      // - Core fields: deviceCode, userCode, userId, expiresAt, lastPolledAt, clientId, scopes
-      // See: packages/iam/tables/src/tables/deviceCodes.table.ts
       deviceAuthorization({
         expiresIn: "3min",
         interval: "5s",
         deviceCodeLength: 40,
         userCodeLength: 8,
       }),
-      scim(),
       bearer(),
-      // Schema configuration: PARTIAL support (modelName + fields only)
-      // - additionalFields NOT supported by this plugin
-      // - OrgTable.make defaults (_rowId, deletedAt, createdAt, updatedAt, createdBy,
-      //   updatedBy, deletedBy, version, source, organizationId) exist in DB but are
-      //   not exposed via Better Auth API.
-      // - Custom columns not in Better Auth core schema:
-      //   - enabled (boolean) - soft enable/disable toggle
-      //   - rateLimitEnabled, rateLimitTimeWindow, rateLimitMax - extended rate limiting
-      //   - requestCount - usage tracking
-      //   - permissions, metadata - authorization and custom data
-      // - Column mapping notes:
-      //   - Drizzle `key` maps to Better Auth `hashedSecret`
-      //   - Drizzle `lastRequest` maps to Better Auth `lastUsedAt`
-      // See: packages/iam/tables/src/tables/apiKey.table.ts
       apiKey(),
       anonymous(),
       admin(),
-      // Captcha plugin is only enabled when valid credentials are configured.
-      // If CLOUD_GOOGLE_CAPTCHA_SECRET_KEY is not set, serverEnv defaults to "PLACE_HOLDER"
-      // which Google's siteverify API would reject as invalid, causing 403 errors.
-      // ...(isPlaceholder(serverEnv.cloud.google.captcha.secretKey)
-      //   ? []
-      //   : [
-      //       captcha({
-      //         minScore: 0.3,
-      //         provider: "google-recaptcha",
-      //         secretKey: Redacted.value(serverEnv.cloud.google.captcha.secretKey),
-      //         endpoints: ["/api/v1/auth/sign-up/email", "/api/v1/auth/request-password-reset", "/api/v1/auth/sign-in/email"],
-      //       }),
-      //     ]),
       nextCookies(),
     ],
   } satisfies BetterAuthOptions);
 };
 
 export const AuthEffect = Effect.gen(function* () {
-  const iamDb = yield* IamDb.Db;
+  const iamDb = yield* IamDb.IamDb;
   const emailService = yield* AuthEmailService;
 
   const runtime = yield* Effect.runtime();

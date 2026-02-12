@@ -11,7 +11,6 @@
  * @module
  */
 
-import { $UtilsId } from "@beep/identity/packages";
 import * as Worker from "@effect/platform/Worker";
 import * as BrowserWorker from "@effect/platform-browser/BrowserWorker";
 import * as Context from "effect/Context";
@@ -22,11 +21,9 @@ import * as O from "effect/Option";
 import { WorkerHashError } from "./errors";
 import { HashRequest, type WorkerRequest } from "./worker";
 
-const $I = $UtilsId.create("md5/parallel-hasher");
-
 /**
  * Configuration for the parallel hasher pool
- * @since 0.1.0
+ * @since 1.0.0
  * @category Models
  */
 export interface ParallelHasherConfig {
@@ -37,21 +34,21 @@ export interface ParallelHasherConfig {
 
 /**
  * Default pool configuration
- * @since 0.1.0
+ * @since 1.0.0
  * @category Constants
  */
 export const DEFAULT_POOL_SIZE = 4;
 
 /**
  * Default chunk size for file hashing
- * @since 0.1.0
+ * @since 1.0.0
  * @category Constants
  */
 export const DEFAULT_CHUNK_SIZE = 1048576; // 1MB
 
 /**
  * Service interface for parallel MD5 hashing
- * @since 0.1.0
+ * @since 1.0.0
  * @category Models
  */
 export interface ParallelHasherService {
@@ -60,14 +57,17 @@ export interface ParallelHasherService {
 
 /**
  * Context tag for parallel hasher service
- * @since 0.1.0
+ * @since 1.0.0
  * @category Services
  */
-export class ParallelHasher extends Context.Tag($I`ParallelHasher`)<ParallelHasher, ParallelHasherService>() {}
+export class ParallelHasher extends Context.Tag("@beep/utils/ParallelHasher")<
+  ParallelHasher,
+  ParallelHasherService
+>() {}
 
 /**
  * Convert Blob to Uint8Array for worker serialization
- * @since 0.1.0
+ * @since 1.0.0
  * @category Utilities
  */
 const blobToUint8Array = (blob: Blob): Effect.Effect<Uint8Array, WorkerHashError> =>
@@ -105,15 +105,15 @@ const blobToUint8Array = (blob: Blob): Effect.Effect<Uint8Array, WorkerHashError
 
 /**
  * Create the parallel hasher service implementation
- * @since 0.1.0
+ * @since 1.0.0
  * @category Constructors
  */
 const makeService = (
   pool: Worker.SerializedWorkerPool<WorkerRequest>,
   defaultChunkSize: number
 ): ParallelHasherService => ({
-  hashBlob: Effect.fn(
-    function* (blob, chunkSize) {
+  hashBlob: (blob, chunkSize) =>
+    Effect.gen(function* () {
       const buffer = yield* blobToUint8Array(blob);
       const request = new HashRequest({
         buffer,
@@ -123,16 +123,19 @@ const makeService = (
           O.getOrElse(() => defaultChunkSize)
         ),
       });
-      return yield* pool.executeEffect(request);
-    },
-    Effect.mapError(
-      (error) =>
-        new WorkerHashError({
-          message: "Worker execution failed or hashing error occurred",
-          cause: error,
-        })
-    )
-  ),
+
+      const hash = yield* pool.executeEffect(request);
+      return hash;
+    }).pipe(
+      Effect.catchAll((error) =>
+        Effect.fail(
+          new WorkerHashError({
+            message: "Worker execution failed or hashing error occurred",
+            cause: error,
+          })
+        )
+      )
+    ),
 });
 
 /**
@@ -155,7 +158,7 @@ const makeService = (
  * Effect.runPromise(program.pipe(Effect.provide(hasherLayer)));
  * ```
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Layers
  */
 export const makeLayer = (config: ParallelHasherConfig): Layer.Layer<ParallelHasher, WorkerHashError, never> =>
@@ -188,7 +191,7 @@ export const makeLayer = (config: ParallelHasherConfig): Layer.Layer<ParallelHas
 /**
  * Configuration for the parallel hasher with spawner function.
  * Use this for bundler-compatible worker creation.
- * @since 0.1.0
+ * @since 1.0.0
  * @category Models
  */
 export interface ParallelHasherSpawnerConfig {
@@ -215,7 +218,7 @@ export interface ParallelHasherSpawnerConfig {
  * });
  * ```
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Layers
  */
 export const makeLayerWithSpawner = (
@@ -251,16 +254,17 @@ export const makeLayerWithSpawner = (
  * This function requires ParallelHasher to be provided in the context.
  * Use makeLayer to create the layer.
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Hashing
  */
-export const hashBlob: (
+export const hashBlob = (
   blob: Blob,
   chunkSize?: number | undefined
-) => Effect.Effect<string, WorkerHashError, ParallelHasher> = Effect.fn(function* (blob, chunkSize) {
-  const hasher = yield* ParallelHasher;
-  return yield* hasher.hashBlob(blob, chunkSize);
-});
+): Effect.Effect<string, WorkerHashError, ParallelHasher> =>
+  Effect.gen(function* () {
+    const hasher = yield* ParallelHasher;
+    return yield* hasher.hashBlob(blob, chunkSize);
+  });
 
 /**
  * Hash a blob with inline configuration (no context needed)
@@ -269,7 +273,7 @@ export const hashBlob: (
  * hashes the blob, and cleans up. For multiple hashes, prefer using
  * makeLayer and hashBlob to reuse the worker pool.
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Hashing
  */
 export const hashBlobWithConfig = (blob: Blob, config: ParallelHasherConfig): Effect.Effect<string, WorkerHashError> =>

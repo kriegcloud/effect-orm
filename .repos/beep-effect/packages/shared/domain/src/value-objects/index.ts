@@ -1,2 +1,2 @@
-export * from "./entity-source.value";
-export * from "./paths.value";
+export * from "./EntitySource";
+export * from "./paths";

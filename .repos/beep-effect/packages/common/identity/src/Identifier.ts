@@ -14,7 +14,6 @@
  * @since 0.1.0
  */
 import type { StringTypes } from "@beep/types";
-import * as HttpApiSchema from "@effect/platform/HttpApiSchema";
 import * as A from "effect/Array";
 import * as E from "effect/Either";
 import * as F from "effect/Function";
@@ -53,11 +52,11 @@ type Registry = MutableHashSet.MutableHashSet<string>;
  */
 const registerIdentity = (registry: Registry, identity: string): void => {
   if (MutableHashSet.has(registry, identity)) {
-    // console.warn(
-    //   `[beep/identity] Duplicate identity detected: "${identity}"\n` +
-    //     `This may indicate a copy-paste error. Each identity string must be unique.\n` +
-    //     `Duplicate Effect Context/Service tags cause runtime Layer conflicts.`
-    // );
+    console.warn(
+      `[beep/identity] Duplicate identity detected: "${identity}"\n` +
+        `This may indicate a copy-paste error. Each identity string must be unique.\n` +
+        `Duplicate Effect Context/Service tags cause runtime Layer conflicts.`
+    );
   }
   MutableHashSet.add(registry, identity);
 };
@@ -186,7 +185,7 @@ const createBaseIdentity = <const Base extends StringTypes.NonEmptyString>(
 const createAnnotations = <const Value extends StringTypes.NonEmptyString>(value: Value, registry: Registry) =>
   (<SchemaType = unknown, Next extends StringTypes.NonEmptyString = StringTypes.NonEmptyString>(
     identifier: SegmentValue<Next>,
-    extras?: undefined | SchemaAnnotationExtras<SchemaType>
+    extras?: SchemaAnnotationExtras<SchemaType>
   ) => {
     const next = ensureSegment(identifier);
     const composed = `${value}/${next}` as `${Value}/${SegmentValue<Next>}`;
@@ -207,41 +206,6 @@ const createAnnotations = <const Value extends StringTypes.NonEmptyString>(value
       SchemaType
     >;
   }) as TaggedComposer<Value>["annotations"];
-
-const createAnnotationsHttp = <const Value extends StringTypes.NonEmptyString>(value: Value, registry: Registry) =>
-  (<SchemaType = unknown, Next extends StringTypes.NonEmptyString = StringTypes.NonEmptyString>(
-    identifier: SegmentValue<Next>,
-    extras?:
-      | undefined
-      | (SchemaAnnotationExtras<SchemaType> & {
-          /**
-           * HTTP response status annotation consumed by `@effect/platform/HttpApiSchema`.
-           * This will be encoded into the symbol annotation (not left as a string key).
-           */
-          readonly status?: number | undefined;
-        })
-  ) => {
-    const next = ensureSegment(identifier);
-    const composed = `${value}/${next}` as `${Value}/${SegmentValue<Next>}`;
-    // Register with #annotationHttp suffix to differentiate from template tag/make()/annotations() usages.
-    registerIdentity(registry, `${composed}#annotationHttp`);
-    const base = {
-      schemaId: toIdentitySymbol(composed),
-      identifier: next,
-      title: toTitle(next),
-    } satisfies IdentityAnnotation<`${Value}/${SegmentValue<Next>}`, SegmentValue<Next>>;
-    if (extras === undefined) {
-      return base as IdentityAnnotationResult<`${Value}/${SegmentValue<Next>}`, SegmentValue<Next>, SchemaType>;
-    }
-
-    // Converts `{ status }` into the symbol-based annotation expected by HttpApiSchema.
-    const http = HttpApiSchema.annotations<SchemaType>(extras);
-    return { ...base, ...http } as IdentityAnnotationResult<
-      `${Value}/${SegmentValue<Next>}`,
-      SegmentValue<Next>,
-      SchemaType
-    >;
-  }) as TaggedComposer<Value>["annotationsHttp"];
 
 const createComposer = <const Value extends StringTypes.NonEmptyString>(
   value: Value,
@@ -291,10 +255,9 @@ const createComposer = <const Value extends StringTypes.NonEmptyString>(
         return [toTaggedKey(ensured), composer] as const;
       })
     );
-    return R.fromEntries(entries) as unknown as TaggedModuleRecord<Value, Segments>;
+    return R.fromEntries(entries) as TaggedModuleRecord<Value, Segments>;
   };
   tag.annotations = createAnnotations(value, registry);
-  tag.annotationsHttp = createAnnotationsHttp(value, registry);
   tag.create = <const Segment extends ModuleSegmentValue<StringTypes.NonEmptyString>>(
     segment: Segment
   ): TaggedComposerResult<Value, Segment> => {
@@ -386,15 +349,7 @@ export type TaggedComposer<Value extends StringTypes.NonEmptyString> = {
   symbol(): IdentitySymbol<Value>;
   annotations<SchemaType = unknown, Next extends StringTypes.NonEmptyString = StringTypes.NonEmptyString>(
     identifier: SegmentValue<Next>,
-    extras?: undefined | SchemaAnnotationExtras<SchemaType>
-  ): IdentityAnnotationResult<`${Value}/${SegmentValue<Next>}`, SegmentValue<Next>, SchemaType>;
-  annotationsHttp<SchemaType = unknown, Next extends StringTypes.NonEmptyString = StringTypes.NonEmptyString>(
-    identifier: SegmentValue<Next>,
-    extras?:
-      | undefined
-      | (SchemaAnnotationExtras<SchemaType> & {
-          readonly status?: number | undefined;
-        })
+    extras?: SchemaAnnotationExtras<SchemaType>
   ): IdentityAnnotationResult<`${Value}/${SegmentValue<Next>}`, SegmentValue<Next>, SchemaType>;
   create<const Segment extends ModuleSegmentValue<StringTypes.NonEmptyString>>(
     segment: Segment
@@ -423,9 +378,6 @@ export type TaggedComposer<Value extends StringTypes.NonEmptyString> = {
  * Represents a record of tagged module accessors for building hierarchical module paths.
  * Each segment in the module path becomes a property with a corresponding tagged composer.
  *
- * Uses a mapped type with key remapping to avoid recursive type instantiation,
- * enabling scalability to 50+ segments without TypeScript depth errors.
- *
  * @category models
  * @example
  * ```typescript
@@ -439,9 +391,14 @@ export type TaggedComposer<Value extends StringTypes.NonEmptyString> = {
 export type TaggedModuleRecord<
   Value extends StringTypes.NonEmptyString,
   Segments extends ReadonlyArray<StringTypes.NonEmptyString>,
-> = {
-  readonly [K in Segments[number] as TaggedAccessor<K>]: TaggedComposer<`${Value}/${ModuleSegmentValue<K>}`>;
-};
+> = Segments extends readonly [
+  infer Head extends StringTypes.NonEmptyString,
+  ...infer Tail extends ReadonlyArray<StringTypes.NonEmptyString>,
+]
+  ? {
+      readonly [Key in TaggedAccessor<Head>]: TaggedComposer<`${Value}/${ModuleSegmentValue<Head>}`>;
+    } & TaggedModuleRecord<Value, Tail>
+  : {};
 
 /**
  * Represents a tagged composer result that combines a base value with a module segment.

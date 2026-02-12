@@ -2,8 +2,6 @@
  * @since 0.1.0
  */
 
-import { $UtilsId } from "@beep/identity/packages";
-import { thunk, thunkZero } from "@beep/utils/thunk";
 import * as A from "effect/Array";
 import * as F from "effect/Function";
 import * as Graph from "effect/Graph";
@@ -12,36 +10,19 @@ import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 
-const $I = $UtilsId.create("topo-sort/topo-sort.graph");
-
-export const NodeId = S.NonEmptyTrimmedString.pipe(
-  S.brand("NodeId"),
-  S.annotations(
-    $I.annotations("NodeId", {
-      description: "Branded string identifier for Effect Graph-based DAG nodes",
-    })
-  )
-);
+export const NodeId = S.NonEmptyTrimmedString.pipe(S.brand("NodeId"));
 export type NodeId = S.Schema.Type<typeof NodeId>;
 
 export const DirectedAcyclicGraph = S.HashMap({
   key: NodeId,
   value: S.HashSet(NodeId),
-}).annotations(
-  $I.annotations("DirectedAcyclicGraph", {
-    description: "HashMap representing a directed acyclic graph using Effect Graph module",
-  })
-);
+});
 export type DirectedAcyclicGraph = S.Schema.Type<typeof DirectedAcyclicGraph>;
 
 export const DependencyGraph = DirectedAcyclicGraph;
 export type DependencyGraph = DirectedAcyclicGraph;
 
-export const TaskList = S.Array(S.HashSet(NodeId)).annotations(
-  $I.annotations("TaskList", {
-    description: "Array of parallel task batches from Effect Graph topological sort",
-  })
-);
+export const TaskList = S.Array(S.HashSet(NodeId));
 export type TaskList = S.Schema.Type<typeof TaskList>;
 
 type NodeIndex = Graph.NodeIndex;
@@ -51,7 +32,7 @@ const ensureNodeIndex = (
   mutable: Graph.MutableDirectedGraph<NodeId, void>,
   indices: HashMap.HashMap<NodeId, NodeIndex>,
   id: NodeId
-): { readonly indices: HashMap.HashMap<NodeId, NodeIndex>; readonly index: NodeIndex } => {
+): { indices: HashMap.HashMap<NodeId, NodeIndex>; index: NodeIndex } => {
   const existing = HashMap.get(id)(indices);
 
   if (O.isSome(existing)) {
@@ -102,7 +83,11 @@ const countIndexInDegrees = (
       A.reduce(degrees, (acc, neighborIndex) =>
         HashMap.set(
           neighborIndex,
-          F.pipe(HashMap.get(neighborIndex)(acc), O.getOrElse(thunkZero), (count) => count + 1)
+          F.pipe(
+            HashMap.get(neighborIndex)(acc),
+            O.getOrElse(() => 0),
+            (count) => count + 1
+          )
         )(acc)
       )
     );
@@ -142,7 +127,7 @@ export const toposortWithGraph = (dag: DirectedAcyclicGraph): TaskList => {
       F.pipe(
         HashMap.get(index)(idByIndex),
         O.match({
-          onNone: thunk(acc),
+          onNone: () => acc,
           onSome: (id) => HashSet.add(id)(acc),
         })
       )
@@ -156,7 +141,10 @@ export const toposortWithGraph = (dag: DirectedAcyclicGraph): TaskList => {
       const updated = F.pipe(
         Graph.neighbors(graph, rootIndex),
         A.reduce({ degrees: inDegrees, pending: newRoots }, (state, neighborIndex) => {
-          const currentDegree = F.pipe(HashMap.get(neighborIndex)(state.degrees), O.getOrElse(thunkZero));
+          const currentDegree = F.pipe(
+            HashMap.get(neighborIndex)(state.degrees),
+            O.getOrElse(() => 0)
+          );
           const nextDegree = currentDegree - 1;
           const updatedDegrees = HashMap.set(neighborIndex, nextDegree)(state.degrees);
           const updatedPending = nextDegree === 0 ? HashSet.add(neighborIndex)(state.pending) : state.pending;
@@ -179,15 +167,14 @@ export const toposortWithGraph = (dag: DirectedAcyclicGraph): TaskList => {
       nonRoots,
       HashSet.reduce(A.empty<NodeId>(), (acc, index) =>
         F.pipe(
-          idByIndex,
-          HashMap.get(index),
+          HashMap.get(index)(idByIndex),
           O.match({
-            onNone: thunk(acc),
+            onNone: () => acc,
             onSome: (id) => F.pipe(acc, A.append(id)),
           })
         )
       ),
-      A.join(", ")
+      (nodes) => A.join(nodes, ", ")
     );
 
     throw new Error(`Cycle(s) detected; toposort only works on acyclic graphs. Cyclic nodes: ${cyclicNodes}`);

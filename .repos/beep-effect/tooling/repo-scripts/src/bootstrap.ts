@@ -10,14 +10,8 @@ import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as F from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as S from "effect/Schema";
 import color from "picocolors";
 import { generateEnvSecrets } from "./generate-env-secrets";
-
-/** Tagged error for bootstrap script failures. */
-class BootstrapError extends S.TaggedError<BootstrapError>()("BootstrapError", {
-  message: S.String,
-}) {}
 
 const CONTENT_WIDTH = 70;
 const BORDER = color.gray(`+${"-".repeat(CONTENT_WIDTH + 2)}+`);
@@ -114,32 +108,31 @@ const program = Effect.gen(function* () {
   // generate secrets
   yield* generateEnvSecrets;
 
-  const runCommandWithLogs = Effect.fn(function* (
+  const runCommandWithLogs = (
     command: Command.Command,
     description: string,
     commandPreview: string,
     options?: { readonly allowedExitCodes?: ReadonlyArray<number> | undefined } | undefined
-  ) {
-    yield* Console.log(renderStagePanel(description, commandPreview));
+  ) =>
+    Effect.gen(function* () {
+      yield* Console.log(renderStagePanel(description, commandPreview));
 
-    const exitCode = yield* Command.exitCode(command);
-    const numericExitCode = Number(exitCode);
+      const exitCode = yield* Command.exitCode(command);
+      const numericExitCode = Number(exitCode);
 
-    const allowedExitCodes = options?.allowedExitCodes ?? [0];
-    const status: "OK" | "WARN" | "FAIL" = allowedExitCodes.includes(numericExitCode)
-      ? numericExitCode === 0
-        ? "OK"
-        : "WARN"
-      : "FAIL";
+      const allowedExitCodes = options?.allowedExitCodes ?? [0];
+      const status: "OK" | "WARN" | "FAIL" = allowedExitCodes.includes(numericExitCode)
+        ? numericExitCode === 0
+          ? "OK"
+          : "WARN"
+        : "FAIL";
 
-    yield* Console.log(renderStatusLine(status, description, numericExitCode));
+      yield* Console.log(renderStatusLine(status, description, numericExitCode));
 
-    if (status === "FAIL") {
-      return yield* new BootstrapError({
-        message: `${description} failed with exit code ${numericExitCode}.`,
-      });
-    }
-  });
+      if (status === "FAIL") {
+        return yield* Effect.fail(new Error(`${description} failed with exit code ${numericExitCode}.`));
+      }
+    });
 
   const dockerComposeUp = F.pipe(
     Command.make("bunx", "dotenvx", "run", "-f", ".env", "--", "docker", "compose", "up", "-d"),
@@ -185,7 +178,7 @@ BunRuntime.runMain(
           yield* Console.log(`\nBOOTSTRAP FAILURE :: ${message}`);
           const cause = Cause.fail(error);
           yield* Console.log(`\nTRACE :: ${Cause.pretty(cause)}`);
-          return yield* Effect.failCause(cause);
+          return yield* Effect.fail(error);
         })
       )
     )

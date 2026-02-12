@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "type": "module",
   "license": "MIT",
-  "description": "Effect-first client SDK for document management, knowledge pages, discussions, and file operations",
+  "description": "The sdk layer for the documents slice",
   "publishConfig": {
     "access": "public",
     "provenance": true,
@@ -26,7 +26,7 @@
     "build-esm": "tsc -b tsconfig.build.json",
     "build-cjs": "babel build/esm --plugins babel-plugin-transform-next-use-client --plugins @babel/transform-export-namespace-from --plugins @babel/transform-modules-commonjs --presets @babel/preset-react --out-dir build/cjs --source-maps ",
     "build-annotate": "babel build/esm --plugins babel-plugin-transform-next-use-client --plugins annotate-pure-calls --presets @babel/preset-react --out-dir build/esm --source-maps",
-    "check": "tsgo --noEmit -p tsconfig.json",
+    "check": "tsc -b tsconfig.json",
     "test": "bun test",
     "coverage": "bun test --coverage",
     "lint": "biome check .",
@@ -37,11 +37,11 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@babel/preset-react": "catalog:",
     "@effect/docgen": "catalog:",
-    "@total-typescript/ts-reset": "catalog:",
     "babel-plugin-transform-next-use-client": "catalog:",
-    "effect": "catalog:"
+    "@babel/preset-react": "catalog:",
+    "effect": "catalog:",
+    "@total-typescript/ts-reset": "catalog:"
   },
   "effect": {
     "generateExports": {

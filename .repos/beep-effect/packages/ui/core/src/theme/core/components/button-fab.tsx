@@ -1,10 +1,6 @@
 import { pxToRem, rgbaFromChannel } from "@beep/ui-core/utils";
-import { type FabOwnProps, fabClasses } from "@mui/material/Fab";
+import { fabClasses } from "@mui/material/Fab";
 import type { Components, ComponentsVariants, CSSObject, Theme } from "@mui/material/styles";
-import * as A from "effect/Array";
-import * as F from "effect/Function";
-
-type StyleArg = { theme: Theme };
 
 import { colorKeys } from "../palette";
 
@@ -53,7 +49,7 @@ const DIMENSIONS: Record<string, CSSObject> = {
 };
 
 function isVariant<T extends string>(allowed: readonly T[], variant?: string | undefined): variant is T {
-  return !!variant && A.contains(allowed, variant as T);
+  return !!variant && allowed.includes(variant as T);
 }
 
 /* **********************************************************************
@@ -74,25 +70,19 @@ const filledVariants = [
       boxShadow: theme.vars.customShadows.z8,
     }),
   },
-  ...F.pipe(
-    colorKeys.common,
-    A.map((colorKey) => ({
-      props: (props: FabOwnProps) => isVariant(VARIANTS.filled, props.variant) && props.color === colorKey,
-      style: ({ theme }: StyleArg) => ({
-        ...theme.mixins.filledStyles(theme, colorKey, { hover: true }),
-        boxShadow: theme.vars.customShadows.z8,
-      }),
-    }))
-  ),
-  ...F.pipe(
-    colorKeys.palette,
-    A.map((colorKey) => ({
-      props: (props: FabOwnProps) => isVariant(VARIANTS.filled, props.variant) && props.color === colorKey,
-      style: ({ theme }: StyleArg) => ({
-        boxShadow: theme.vars.customShadows[colorKey],
-      }),
-    }))
-  ),
+  ...(colorKeys.common.map((colorKey) => ({
+    props: (props) => isVariant(VARIANTS.filled, props.variant) && props.color === colorKey,
+    style: ({ theme }) => ({
+      ...theme.mixins.filledStyles(theme, colorKey, { hover: true }),
+      boxShadow: theme.vars.customShadows.z8,
+    }),
+  })) satisfies FabVariants),
+  ...(colorKeys.palette.map((colorKey) => ({
+    props: (props) => isVariant(VARIANTS.filled, props.variant) && props.color === colorKey,
+    style: ({ theme }) => ({
+      boxShadow: theme.vars.customShadows[colorKey],
+    }),
+  })) satisfies FabVariants),
 ] satisfies FabVariants;
 
 const outlinedVariants = [
@@ -127,36 +117,27 @@ const outlinedVariants = [
       color: theme.vars.palette.action.active,
     }),
   },
-  ...F.pipe(
-    colorKeys.common,
-    A.map((colorKey) => ({
-      props: (props: FabOwnProps) => isVariant(VARIANTS.outlined, props.variant) && props.color === colorKey,
-      style: ({ theme }: StyleArg) => ({
-        color: theme.vars.palette.common[colorKey],
-      }),
-    }))
-  ),
-  ...F.pipe(
-    colorKeys.palette,
-    A.map((colorKey) => ({
-      props: (props: FabOwnProps) => isVariant(VARIANTS.outlined, props.variant) && props.color === colorKey,
-      style: ({ theme }: StyleArg) => ({
-        color: theme.vars.palette[colorKey].main,
-      }),
-    }))
-  ),
+  ...(colorKeys.common.map((colorKey) => ({
+    props: (props) => isVariant(VARIANTS.outlined, props.variant) && props.color === colorKey,
+    style: ({ theme }) => ({
+      color: theme.vars.palette.common[colorKey],
+    }),
+  })) satisfies FabVariants),
+  ...(colorKeys.palette.map((colorKey) => ({
+    props: (props) => isVariant(VARIANTS.outlined, props.variant) && props.color === colorKey,
+    style: ({ theme }) => ({
+      color: theme.vars.palette[colorKey].main,
+    }),
+  })) satisfies FabVariants),
 ] satisfies FabVariants;
 
 const softVariants = [
-  ...F.pipe(
-    allColors,
-    A.map((colorKey) => ({
-      props: (props: FabOwnProps) => isVariant(VARIANTS.soft, props.variant) && props.color === colorKey,
-      style: ({ theme }: StyleArg) => ({
-        ...theme.mixins.softStyles(theme, colorKey, { hover: true }),
-      }),
-    }))
-  ),
+  ...(allColors.map((colorKey) => ({
+    props: (props) => isVariant(VARIANTS.soft, props.variant) && props.color === colorKey,
+    style: ({ theme }) => ({
+      ...theme.mixins.softStyles(theme, colorKey, { hover: true }),
+    }),
+  })) satisfies FabVariants),
 ] satisfies FabVariants;
 
 const sizeVariants = [

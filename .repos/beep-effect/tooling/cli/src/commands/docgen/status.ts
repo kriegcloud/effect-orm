@@ -33,14 +33,14 @@
  * Configured (not generated) (0):
  *
  * Not Configured (30):
- *   [circle] @beep/schema         packages/common/schema
+ *   [circle] @beep/contract         packages/common/contract
  *   ...
  *
  * Coverage: 6/36 packages (17%)
  * ```
  *
  * @module docgen/status
- * @since 0.1.0
+ * @since 1.0.0
  * @see DOCGEN_CLI_IMPLEMENTATION.md#5-beep-docgen-status
  */
 

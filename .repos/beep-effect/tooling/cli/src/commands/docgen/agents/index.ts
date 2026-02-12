@@ -14,17 +14,17 @@
  * @example
  * ```bash
  * # Standard mode (fast, no crash recovery)
- * bun run docgen:agents --package @beep/schema
+ * bun run docgen:agents --package @beep/contract
  *
  * # Durable mode (crash-resilient, can resume)
- * bun run docgen:agents --durable --package @beep/schema
+ * bun run docgen:agents --durable --package @beep/contract
  *
  * # Resume an interrupted workflow
- * bun run docgen:agents --durable --resume docgen-packages-common-schema
+ * bun run docgen:agents --durable --resume docgen-packages-common-contract
  * ```
  *
  * @module docgen/agents
- * @since 0.1.0
+ * @since 1.0.0
  */
 
 import * as ToolingUtils from "@beep/tooling-utils";
@@ -39,7 +39,6 @@ import * as F from "effect/Function";
 import * as O from "effect/Option";
 import { discoverConfiguredPackages, resolvePackagePath } from "../shared/discovery.js";
 import * as Output from "../shared/output.js";
-import { PackageNotFoundError } from "./errors.js";
 import { DocgenAgentService, DocgenAgentServiceLive, type TokenStats } from "./service.js";
 
 const { FsUtilsLive } = ToolingUtils;
@@ -163,9 +162,7 @@ export const agentsCommand = CliCommand.make("agents", agentsOptions, (options) 
         const pkg = yield* resolvePackagePath(options.package.value).pipe(
           Effect.catchAll((_) =>
             Effect.fail(
-              new PackageNotFoundError({
-                packageName: O.isSome(options.package) ? options.package.value : "<unknown>",
-              })
+              new Error(`Package not found: ${O.isSome(options.package) ? options.package.value : "<unknown>"}`)
             )
           )
         );

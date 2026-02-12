@@ -2,7 +2,6 @@ import { Effect, pipe } from "effect";
 import * as A from "effect/Array";
 import * as O from "effect/Option";
 import * as ParseResult from "effect/ParseResult";
-import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import { SecureHeadersError } from "./errors.js";
 import { wrapArray } from "./helpers.js";
@@ -112,11 +111,11 @@ export const ReferrerPolicyHeaderSchema = S.transformOrFail(
 
 export type ReferrerPolicyHeader = typeof ReferrerPolicyHeaderSchema.Type;
 
-export const createReferrerPolicyHeaderValue: (
+export const createReferrerPolicyHeaderValue = (
   option?: undefined | ReferrerPolicyOption
-) => Effect.Effect<string | undefined, SecureHeadersError, never> = Effect.fn("createReferrerPolicyHeaderValue")(
-  function* (option?: undefined | ReferrerPolicyOption) {
-    if (P.isNullable(option)) return undefined;
+): Effect.Effect<string | undefined, SecureHeadersError, never> =>
+  Effect.gen(function* () {
+    if (option == undefined) return undefined;
     if (option === false) return undefined;
 
     const values = wrapArray(option as ReferrerPolicyValue | ReferrerPolicyValue[]);
@@ -135,20 +134,18 @@ export const createReferrerPolicyHeaderValue: (
     }
 
     return pipe(values, A.join(", "));
-  }
-);
+  }).pipe(Effect.withSpan("createReferrerPolicyHeaderValue"));
 
-export const createReferrerPolicyHeader: (
+export const createReferrerPolicyHeader = (
   option?: undefined | ReferrerPolicyOption,
-  headerValueCreator?: typeof createReferrerPolicyHeaderValue
-) => Effect.Effect<O.Option<ResponseHeader>, SecureHeadersError, never> = Effect.fn("createReferrerPolicyHeader")(
-  function* (option?: undefined | ReferrerPolicyOption, headerValueCreator = createReferrerPolicyHeaderValue) {
-    if (P.isNullable(option)) return O.none<ResponseHeader>();
+  headerValueCreator = createReferrerPolicyHeaderValue
+): Effect.Effect<O.Option<ResponseHeader>, SecureHeadersError, never> =>
+  Effect.gen(function* () {
+    if (option == undefined) return O.none<ResponseHeader>();
     if (option === false) return O.none<ResponseHeader>();
 
     const value = yield* headerValueCreator(option);
 
     if (value === undefined) return O.none<ResponseHeader>();
     return O.some({ name: headerName, value });
-  }
-);
+  }).pipe(Effect.withSpan("createReferrerPolicyHeader"));

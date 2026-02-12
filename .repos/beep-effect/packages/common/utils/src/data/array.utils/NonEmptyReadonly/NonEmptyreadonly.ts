@@ -103,26 +103,26 @@ export const mapWith: MapWith = F.dual<
 
 /**
  * @category filtering
- * @since 0.1.0
+ * @since 2.0.0
  */
 export const filter: {
   /**
    * @category filtering
-   * @since 0.1.0
+   * @since 2.0.0
    */ <A, B extends A>(
     refinement: (a: NoInfer<A>, i: number) => a is B
   ): (self: Iterable<A>) => A.NonEmptyReadonlyArray<B>;
   /**
    * @category filtering
-   * @since 0.1.0
+   * @since 2.0.0
    */ <A>(predicate: (a: NoInfer<A>, i: number) => boolean): (self: Iterable<A>) => A.NonEmptyReadonlyArray<A>;
   /**
    * @category filtering
-   * @since 0.1.0
+   * @since 2.0.0
    */ <A, B extends A>(self: Iterable<A>, refinement: (a: A, i: number) => a is B): A.NonEmptyReadonlyArray<B>;
   /**
    * @category filtering
-   * @since 0.1.0
+   * @since 2.0.0
    */ <A>(self: Iterable<A>, predicate: (a: A, i: number) => boolean): A.NonEmptyReadonlyArray<A>;
 } = F.dual(2, <A>(self: Iterable<A>, predicate: (a: A, i: number) => boolean): A.NonEmptyReadonlyArray<A> => {
   const as = A.fromIterable(self);
@@ -161,8 +161,10 @@ export const fromIterable = <A>(collection: Iterable<A>): A.NonEmptyReadonlyArra
 };
 
 export namespace NonEmptyReadonlyArray {
-  export type With<S extends Iterable<UnsafeTypes.UnsafeAny>, A> =
-    S extends A.NonEmptyReadonlyArray<UnsafeTypes.UnsafeAny> ? A.NonEmptyReadonlyArray<A> : never;
+  export type With<
+    S extends Iterable<UnsafeTypes.UnsafeAny>,
+    A,
+  > = S extends A.NonEmptyReadonlyArray<UnsafeTypes.UnsafeAny> ? A.NonEmptyReadonlyArray<A> : never;
 }
 type MapNonEmpty = {
   <const S extends ReadonlyArray<UnsafeTypes.UnsafeAny>, const B>(
@@ -187,22 +189,3 @@ export const mapNonEmpty: MapNonEmpty = F.dual(
     return arr;
   }
 );
-
-export const assertNonEmpty = <A extends Array<UnsafeTypes.UnsafeAny>>(arr: A): A.NonEmptyReadonlyArray<A[number]> => {
-  invariant(A.isNonEmptyReadonlyArray(arr), "array must be non-empty", {
-    file: "@beep/utils/data/array.utils/NonEmptyReadonly/NonEmptyreadonly.ts",
-    line: 194,
-    args: [arr],
-  });
-
-  return arr;
-};
-
-export type Flatten<T extends A.NonEmptyReadonlyArray<A.NonEmptyReadonlyArray<UnsafeTypes.UnsafeAny>>> =
-  A.NonEmptyReadonlyArray<T[number][number]>;
-
-export const flatten = <T extends A.NonEmptyReadonlyArray<A.NonEmptyReadonlyArray<UnsafeTypes.UnsafeAny>>>(
-  arr: T
-): Flatten<T> => {
-  return A.flatten(arr);
-};

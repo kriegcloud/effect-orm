@@ -1,11 +1,6 @@
 import type { UnsafeTypes } from "@beep/types";
-import * as A from "effect/Array";
-import * as F from "effect/Function";
-import * as Str from "effect/String";
-
 export function rowInPage<T>(data: T[], page: number, rowsPerPage: number) {
-  const start = page * rowsPerPage;
-  return F.pipe(data, A.drop(start), A.take(rowsPerPage));
+  return data.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 }
 
 export function emptyRows(page: number, rowsPerPage: number, arrayLength: number) {
@@ -32,11 +27,7 @@ export function emptyRows(page: number, rowsPerPage: number, arrayLength: number
  * console.log('ex3', ex3); // output: 42
  */
 function getNestedProperty<T>(obj: T, key: string): UnsafeTypes.UnsafeAny {
-  return F.pipe(
-    key,
-    Str.split("."),
-    A.reduce(obj as UnsafeTypes.UnsafeAny, (acc: UnsafeTypes.UnsafeAny, part: string) => acc?.[part])
-  );
+  return key.split(".").reduce((acc: UnsafeTypes.UnsafeAny, part: string) => acc?.[part], obj);
 }
 
 function descendingComparator<T>(a: T, b: T, orderBy: keyof T) {

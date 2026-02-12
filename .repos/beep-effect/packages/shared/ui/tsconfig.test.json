@@ -6,46 +6,22 @@
       "path": "tsconfig.src.json"
     },
     {
-      "path": "../../../packages/common/invariant"
+      "path": "../../ui/ui"
     },
     {
-      "path": "../../../tooling/testkit"
+      "path": "../../ui/core"
     },
     {
-      "path": "../../../packages/common/types"
+      "path": "../domain"
     },
     {
-      "path": "../../../packages/common/identity"
+      "path": "../client"
     },
     {
-      "path": "../../../packages/common/utils"
+      "path": "../client"
     },
     {
-      "path": "../../../packages/common/schema"
-    },
-    {
-      "path": "../../../packages/common/constants"
-    },
-    {
-      "path": "../../../packages/ui/core"
-    },
-    {
-      "path": "../../../packages/common/errors"
-    },
-    {
-      "path": "../../../packages/shared/domain"
-    },
-    {
-      "path": "../../../packages/shared/env"
-    },
-    {
-      "path": "../../../packages/runtime/client"
-    },
-    {
-      "path": "../../../packages/shared/client"
-    },
-    {
-      "path": "../../../packages/ui/ui"
+      "path": "../../common/schema/tsconfig.src.json"
     }
   ],
   "compilerOptions": {

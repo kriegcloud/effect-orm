@@ -1,12 +1,12 @@
 # @beep/documents-client
 
-**Status: STUB PACKAGE** - Currently exports only `beep` placeholder. Awaiting documents server infrastructure completion.
+Client SDK layer for the documents slice, providing Effect-first client wrappers for document management, knowledge pages, discussions, and file operations.
 
 ## Purpose
 
-SDK layer for the documents slice, providing Effect-first client wrappers for document management, knowledge pages, discussions, and file operations. Will bridge client applications (web, CLI) with documents server infrastructure using type-safe Effect-based contracts while maintaining layering boundaries.
+This package serves as the client SDK layer for the documents slice, bridging client applications (web, CLI) with the documents server infrastructure. It exposes type-safe Effect-based contracts for document operations while maintaining proper layering boundaries.
 
-Implementation will follow the `@beep/iam-client` pattern once `@beep/documents-server` infrastructure is finalized.
+**Current Status**: This package is currently a stub with only a placeholder export (`beep`). Implementation will follow the `@beep/iam-client` pattern once the documents server infrastructure is finalized.
 
 ## Installation
 
@@ -16,13 +16,11 @@ Implementation will follow the `@beep/iam-client` pattern once `@beep/documents-
 "@beep/documents-client": "workspace:*"
 ```
 
-## Current Exports
+## Key Exports
 
-```typescript
-export const beep = "beep";
-```
+**Current Status**: Only `beep` (placeholder string constant)
 
-## Planned Exports
+**Planned Exports** (when implemented):
 
 | Export | Description |
 |--------|-------------|
@@ -30,6 +28,7 @@ export const beep = "beep";
 | `KnowledgePageService` | Effect Service for knowledge page operations |
 | `DiscussionService` | Effect Service for discussion operations |
 | `FileUploadService` | Effect Service for file upload operations |
+| Contract Definitions | Type-safe request/response schemas using `@beep/contract` |
 | Reactive Atoms | Runtime-backed atoms for React integration (`signInEmailAtom` pattern) |
 | Form Helpers | Schema-backed form utilities with validation |
 
@@ -37,17 +36,18 @@ export const beep = "beep";
 
 Before this package can be fully implemented:
 
-1. **Domain Contracts**: Finalize schemas and error types in `@beep/documents-domain`
-2. **Server Infrastructure**: Complete server-side routes and handlers in `@beep/documents-server`
-3. **Client Adapters**: Implement HTTP/RPC client adapters following `@beep/iam-client` patterns
-4. **Service Layer**: Create Effect Services with Layer-based dependency injection
-5. **Testing Infrastructure**: Add contract validation tests and integration test fixtures
+1. **Missing Dependency**: Add `@beep/contract` to both `peerDependencies` and `devDependencies`
+2. **Domain Contracts**: Finalize schemas and error types in `@beep/documents-domain`
+3. **Server Infrastructure**: Complete server-side routes and handlers in `@beep/documents-server`
+4. **Better Auth Adapter**: Implement the better-auth client adapter (see `@beep/iam-client/adapters/better-auth`)
+5. **Service Layer**: Create Effect Services following the `@beep/iam-client` pattern
 
 ## Architecture
 
-- **Layer**: SDK layer between domain and UI in the vertical slice pattern
+- **Layer**: Client SDK layer between domain and UI in the vertical slice pattern
 - **Effect-First**: All operations return Effect types with proper error handling
 - **Service-Oriented**: Uses Effect Services with Layer-based dependency injection
+- **Contract-Driven**: Type-safe request/response schemas via `@beep/contract`
 - **Platform Agnostic**: Works in Bun, browsers, and Node via Effect Platform
 
 ## Planned Features
@@ -65,24 +65,88 @@ Before this package can be fully implemented:
 
 Following `@beep/iam-client`, this package will implement:
 
-### Runtime-Backed Atoms
+### 1. Contract Definitions
+
+```typescript
+import { Contract } from "@beep/contract";
+import * as S from "effect/Schema";
+import { Document } from "@beep/documents-domain";
+import { DocumentsClientError } from "@beep/documents-client/errors";
+
+// Payload schema with default form values
+export class CreateDocumentPayload extends S.Class<CreateDocumentPayload>("CreateDocumentPayload")({
+  organizationId: S.String,
+  title: S.String,
+  content: S.String,
+}, [
+  { [BS.DefaultFormValuesAnnotationId]: { title: "", content: "" } }
+]) {}
+
+// Contract definition
+export const CreateDocumentContract = Contract.make("CreateDocument", {
+  description: "Creates a new document",
+  failure: DocumentsClientError,
+  success: Document.Model,
+})
+  .setPayload(CreateDocumentPayload)
+  .annotate(Contract.Title, "Create Document Contract");
+```
+
+### 2. Contract Implementations
+
+```typescript
+import * as Effect from "effect/Effect";
+import { client } from "@beep/documents-client/adapters";
+
+export const CreateDocumentHandler = CreateDocumentContract.implement(
+  Effect.fn(function* (payload, { continuation }) {
+    const encoded = yield* CreateDocumentContract.encodePayload(payload);
+
+    const result = yield* continuation.run((handlers) =>
+      client.documents.create({
+        ...encoded,
+        fetchOptions: withFetchOptions(handlers),
+      })
+    );
+
+    yield* continuation.raiseResult(result);
+  })
+);
+```
+
+### 3. Effect Services
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+
+export class DocumentService extends Effect.Service<DocumentService>()("DocumentService", {
+  effect: Effect.gen(function* () {
+    return {
+      CreateDocument: CreateDocumentHandler,
+      GetDocument: GetDocumentHandler,
+      UpdateDocument: UpdateDocumentHandler,
+      // ... other handlers
+    } as const;
+  }),
+  dependencies: [/* HttpClient, Config, etc */]
+}) {}
+```
+
+### 4. Runtime-Backed Atoms
 
 ```typescript
 "use client";
 import { makeAtomRuntime } from "@beep/runtime-client/runtime";
 import { withToast } from "@beep/ui/common";
 import * as F from "effect/Function";
-import * as O from "effect/Option";
 
 const documentRuntime = makeAtomRuntime(DocumentService.Live);
 
 const createDocumentToastOptions = {
   onWaiting: "Creating document...",
   onSuccess: "Document created successfully",
-  onFailure: O.match({
-    onNone: () => "Failed with unknown error.",
-    onSome: (err) => err.message
-  }),
+  onFailure: (e) => e.message,
 } as const;
 
 export const createDocumentAtom = documentRuntime.fn(
@@ -90,10 +154,9 @@ export const createDocumentAtom = documentRuntime.fn(
 );
 ```
 
-### React Hooks
+### 5. React Hooks
 
 ```typescript
-"use client";
 import { useAtomSet } from "@effect-atom/atom-react";
 
 export const useDocuments = () => {
@@ -210,30 +273,22 @@ Study `@beep/iam-client` for the authoritative implementation pattern:
 ### Effect Patterns Required
 
 ```typescript
-// ✅ REQUIRED - Namespace imports and Effect utilities
-import * as Effect from "effect/Effect";
+// ✅ REQUIRED - Effect utilities
 import * as A from "effect/Array";
 import * as F from "effect/Function";
 import * as Str from "effect/String";
-import * as O from "effect/Option";
 
-// Use pipe for transformations
-const names = F.pipe(items, A.map((item) => item.name));
-const upper = F.pipe(str, Str.toUpperCase);
+F.pipe(items, A.map((item) => item.name));
+F.pipe(str, Str.toUpperCase);
 
 // ❌ FORBIDDEN - Native methods
-const badNames = items.map(item => item.name);  // Wrong!
-const badUpper = str.toUpperCase();             // Wrong!
+items.map(item => item.name);
+str.toUpperCase();
 ```
 
 ### Contract Structure
 
 ```typescript
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import * as BS from "@beep/schema";
-import { Contract } from "@beep/shared-domain";
-
 // 1. Payload class with default form values
 export class CreateDocumentPayload extends S.Class<CreateDocumentPayload>("CreateDocumentPayload")({
   title: S.String,
@@ -266,10 +321,11 @@ export const CreateDocumentHandler = CreateDocumentContract.implement(
 | Package | Purpose |
 |---------|---------|
 | `effect` | Core Effect runtime, Schema, and utilities |
+| `@beep/contract` | **MISSING** - Required for type-safe request/response contracts |
 | `@beep/documents-domain` | Entity models, value objects, domain errors |
 | `@beep/documents-server` | Server infrastructure (peer dependency) |
 | `@beep/shared-domain` | Shared entities (User, Organization, Policy) |
-| `@beep/shared-client` | Cross-slice CLIENT utilities (atoms, toast wrappers) |
+| `@beep/shared-client` | Cross-slice SDK utilities (atoms, toast wrappers) |
 | `@beep/shared-env` | Environment configuration |
 | `@beep/schema` | Shared schema primitives and EntityId |
 | `@beep/errors` | Error logging and telemetry |
@@ -309,7 +365,7 @@ src/
 - Effect Services with Layer-based DI
 - Runtime-backed atoms for React
 - Form helpers with schema validation
-- HTTP/RPC client adapters
+- Client adapters (better-auth style)
 
 **Does NOT Belong Here**:
 - Server infrastructure (`@beep/documents-server`)
@@ -319,15 +375,17 @@ src/
 
 ## Related Packages
 
-- **`@beep/iam-client`** - Reference implementation for SDK layer patterns
+- **`@beep/iam-client`** - Reference implementation for client SDK patterns
 - **`@beep/documents-domain`** - Entity models, value objects, domain errors
 - **`@beep/documents-server`** - Server-side infrastructure
 - **`@beep/documents-ui`** - React UI components
+- **`@beep/contract`** - Contract system (needs to be added as dependency)
 - **Root AGENTS.md** - Effect patterns and monorepo conventions
 
 ## Notes
 
 - This package currently only exports a placeholder (`beep`)
+- Add `@beep/contract` to `peerDependencies` and `devDependencies` before implementation
 - Study `@beep/iam-client` structure before adding new features
 - All client operations must go through Effect Services and Layers
 - Atoms must use `makeAtomRuntime` from `@beep/runtime-client`

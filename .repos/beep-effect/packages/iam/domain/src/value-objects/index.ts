@@ -1,1 +1,1 @@
-export * from "./paths.value";
+export * from "./paths";

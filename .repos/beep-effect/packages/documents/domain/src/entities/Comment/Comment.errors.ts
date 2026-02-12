@@ -1,85 +1,51 @@
-/**
- * Comment error schemas.
- *
- * These are "boundary-safe" errors: they are designed to survive serialization and cross
- * RPC/HTTP layers as tagged, documented failures.
- *
- * @module documents-domain/entities/Comment/Comment.errors
- * @since 1.0.0
- * @category errors
- */
-import { $DocumentsDomainId } from "@beep/identity/packages";
 import { DocumentsEntityIds } from "@beep/shared-domain";
+import * as HttpApiSchema from "@effect/platform/HttpApiSchema";
 import * as S from "effect/Schema";
-
-const $I = $DocumentsDomainId.create("entities/Comment/Comment.errors");
 
 /**
  * Error when a comment with the specified ID cannot be found.
- *
- * @since 1.0.0
- * @category errors
  */
-export class CommentNotFoundError extends S.TaggedError<CommentNotFoundError>()(
-  $I`CommentNotFoundError`,
+export class CommentNotFoundError extends S.TaggedError<CommentNotFoundError>(
+  "@beep/documents-domain/entities/Comment/CommentNotFoundError"
+)(
+  "CommentNotFoundError",
   {
     id: DocumentsEntityIds.CommentId,
   },
-  $I.annotationsHttp("CommentNotFoundError", {
-    status: 404,
-    description: "Error when a comment with the specified ID cannot be found.",
-  })
+  HttpApiSchema.annotations({ status: 404 })
 ) {}
 
 /**
  * Error when user lacks permission to perform action on comment.
- *
- * @since 1.0.0
- * @category errors
  */
-export class CommentPermissionDeniedError extends S.TaggedError<CommentPermissionDeniedError>()(
-  $I`CommentPermissionDeniedError`,
+export class CommentPermissionDeniedError extends S.TaggedError<CommentPermissionDeniedError>(
+  "@beep/documents-domain/entities/Comment/CommentPermissionDeniedError"
+)(
+  "CommentPermissionDeniedError",
   {
     id: DocumentsEntityIds.CommentId,
   },
-  $I.annotationsHttp("CommentPermissionDeniedError", {
-    status: 403,
-    description: "Thrown when the user lacks permission to perform the requested action on the comment.",
-  })
+  HttpApiSchema.annotations({ status: 403 })
 ) {}
 
 /**
  * Error when comment content exceeds maximum length.
- *
- * TODO: Enforce a content length limit (and document the chosen maximum).
- *
- * @since 1.0.0
- * @category errors
+ * Todox limit: 50,000 characters (50KB for rich content)
  */
-export class CommentTooLongError extends S.TaggedError<CommentTooLongError>()(
-  $I`CommentTooLongError`,
+export class CommentTooLongError extends S.TaggedError<CommentTooLongError>(
+  "@beep/documents-domain/entities/Comment/CommentTooLongError"
+)(
+  "CommentTooLongError",
   {
     length: S.Int,
     maxLength: S.Int,
   },
-  $I.annotationsHttp("CommentTooLongError", {
-    status: 400,
-    description: "Error when comment content exceeds maximum length.",
-  })
+  HttpApiSchema.annotations({ status: 400 })
 ) {}
 
 /**
  * Union of all Comment errors for RPC definitions.
- *
- * @since 1.0.0
- * @category errors
  */
 export const Errors = S.Union(CommentNotFoundError, CommentPermissionDeniedError, CommentTooLongError);
 
-/**
- * Convenience type for the `Errors` union.
- *
- * @since 1.0.0
- * @category errors
- */
 export type Errors = typeof Errors.Type;

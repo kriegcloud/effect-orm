@@ -1,7 +1,7 @@
 import { Member } from "@beep/iam-domain/entities";
 import type { SharedEntityIds } from "@beep/shared-domain";
 import { IamEntityIds } from "@beep/shared-domain";
-import { datetime, OrgTable, SharedDbSchema } from "@beep/shared-tables";
+import { datetime, OrgTable } from "@beep/shared-tables";
 import * as pg from "drizzle-orm/pg-core";
 
 export const memberRoleEnum = Member.makeMemberRolePgEnum("member_role_enum");
@@ -13,13 +13,7 @@ export const member = OrgTable.make(IamEntityIds.MemberId)(
     // Enhanced member tracking fields
     status: memberStatusEnum("status").notNull().default("active"), // 'active', 'invited', 'suspended', 'inactive'
     // todo make not null
-    invitedBy: pg
-      .text("invited_by")
-      .references(() => SharedDbSchema.user.id, {
-        onUpdate: "cascade",
-        onDelete: "set null",
-      })
-      .$type<SharedEntityIds.UserId.Type>(), // User ID who sent the invitation (relation defined in relations.ts)
+    invitedBy: pg.text("invited_by"), // User ID who sent the invitation (relation defined in relations.ts)
     // todo make not null
     invitedAt: datetime("invited_at"), // When invitation was sent
     // todo make not null
@@ -30,20 +24,30 @@ export const member = OrgTable.make(IamEntityIds.MemberId)(
   },
   (t) => [
     // Foreign key indexes for join performance
-    pg.index("member_organization_id_idx").on(t.organizationId),
+    pg
+      .index("member_organization_id_idx")
+      .on(t.organizationId),
     pg.index("member_user_id_idx").on(t.userId),
 
     // Composite index for organization-user queries (ensures uniqueness)
-    pg.uniqueIndex("member_org_user_unique_idx").on(t.organizationId, t.userId),
+    pg
+      .uniqueIndex("member_org_user_unique_idx")
+      .on(t.organizationId, t.userId),
 
     // Composite index for organization-role queries (find all admins in org)
-    pg.index("member_org_role_idx").on(t.organizationId, t.role),
+    pg
+      .index("member_org_role_idx")
+      .on(t.organizationId, t.role),
 
     // Index for role-based queries across organizations
-    pg.index("member_role_idx").on(t.role),
+    pg
+      .index("member_role_idx")
+      .on(t.role),
 
     // Enhanced tracking indexes
-    pg.index("member_status_idx").on(t.status),
+    pg
+      .index("member_status_idx")
+      .on(t.status),
     pg.index("member_org_status_idx").on(t.organizationId, t.status),
     pg.index("member_invited_by_idx").on(t.invitedBy),
     pg.index("member_last_active_idx").on(t.lastActiveAt),

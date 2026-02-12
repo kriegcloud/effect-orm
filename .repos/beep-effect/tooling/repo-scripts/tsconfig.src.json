@@ -3,33 +3,23 @@
   "include": ["src"],
   "references": [
     {
-      "path": "../../packages/common/invariant"
-    },
-    {
-      "path": "../../tooling/testkit"
-    },
-    {
-      "path": "../../tooling/utils"
-    },
-    {
-      "path": "../../packages/common/types"
-    },
-    {
-      "path": "../../packages/common/identity"
-    },
-    {
-      "path": "../../packages/common/utils"
-    },
-    {
-      "path": "../../packages/common/schema"
+      "path": "../utils"
     },
     {
       "path": "../../packages/common/constants"
+    },
+    {
+      "path": "../../packages/common/schema"
     }
   ],
+  "exclude": [],
   "compilerOptions": {
     "types": ["node", "bun"],
     "outDir": "build/src",
-    "rootDir": "src"
+    "rootDir": "src",
+    "moduleResolution": "bundler",
+    "incremental": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true
   }
 }

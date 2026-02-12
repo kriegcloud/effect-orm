@@ -1,6 +1,5 @@
 "use client";
 import { activeUploadsAtom, filesAtom } from "@beep/shared-client/atom";
-import { SharedEntityIds } from "@beep/shared-domain";
 import { File } from "@beep/shared-domain/entities";
 import { Result, useAtomValue } from "@effect-atom/atom-react";
 import * as Arbitrary from "effect/Arbitrary";
@@ -51,9 +50,9 @@ export const FilesPage = () => {
               <FolderSection
                 key={folder.id}
                 folder={folder}
-                entityKind={SharedEntityIds.UserId.tableName}
+                entityKind={"user"}
                 entityAttribute={"image"}
-                entityIdentifier={SharedEntityIds.UserId.create()}
+                entityIdentifier={"user__73df4268-ea84-4c58-bc89-7ca868de0d56"}
                 metadata={mockMetadata()}
               />
             ))

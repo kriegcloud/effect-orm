@@ -1,77 +1,96 @@
 import { BS } from "@beep/schema";
 import type { EntityId } from "@beep/schema/identity";
-import type * as VariantSchema from "@effect/experimental/VariantSchema";
+import type { Field } from "@effect/experimental/VariantSchema";
 import * as M from "@effect/sql/Model";
-import type * as A from "effect/Array";
 import * as S from "effect/Schema";
-import type * as Types from "effect/Types";
 
-type AuditDateField = M.Generated<BS.DateTimeUtcFromAllAcceptable.SchemaType>;
-type DefaultFields<TableName extends string, Brand extends string> = {
-  readonly id: EntityId.EntityId.ModelIdSchema<TableName>;
-  readonly _rowId: EntityId.EntityId.ModelRowIdSchema<Brand>;
-  readonly version: M.Generated<S.refine<number, S.refine<number, typeof S.NonNegative>>>;
-  readonly source: BS.FieldOptionOmittable<S.SchemaClass<string, string>>;
-  readonly createdAt: AuditDateField;
-  readonly updatedAt: AuditDateField;
-  readonly deletedAt: BS.FieldOptionOmittable<BS.DateTimeUtcFromAllAcceptable.SchemaType>;
-  readonly createdBy: BS.FieldOptionOmittable<S.SchemaClass<string, string>>;
-  readonly updatedBy: BS.FieldOptionOmittable<S.SchemaClass<string, string>>;
-  readonly deletedBy: BS.FieldOptionOmittable<S.SchemaClass<string, string>>;
+/**
+ * Audit columns optimized for PostgreSQL timestamp with timezone:
+ * - createdAt: Auto-set on insert, omitted from updates
+ * - updatedAt: Auto-set on both insert and update operations
+ * - deletedAt: Optional field for soft delete functionality defaults to null is Option on select variants
+ */
+export const auditColumns = <const TableName extends string, const Brand extends string>(
+  entityId: EntityId.EntityId.SchemaInstance<TableName, Brand>
+) =>
+  ({
+    createdAt: M.Generated(
+      BS.DateTimeUtcFromAllAcceptable.annotations({ description: `When the ${entityId.tableName} was created.` })
+    ),
+    updatedAt: M.Generated(
+      BS.DateTimeUtcFromAllAcceptable.annotations({ description: `When the ${entityId.tableName} was last updated.` })
+    ),
+    deletedAt: BS.FieldOptionOmittable(
+      BS.DateTimeUtcFromAllAcceptable.annotations({ description: `When the ${entityId.tableName} was soft deleted.` })
+    ),
+  }) as const;
+export type AuditColumns = typeof auditColumns;
+
+export const userTrackingColumns = <const TableName extends string, const Brand extends string>(
+  entityId: EntityId.EntityId.SchemaInstance<TableName, Brand>
+) =>
+  ({
+    createdBy: BS.FieldOmittableWithDefault(
+      S.NullOr(S.String).annotations({
+        description: `The Actor which created the ${entityId.tableName}.`,
+      })
+    )(() => "app"),
+    updatedBy: BS.FieldOmittableWithDefault(
+      S.NullOr(S.String).annotations({
+        description: `The Actor who last updated the ${entityId.tableName}`,
+      })
+    )(() => "app"),
+    deletedBy: BS.FieldOptionOmittable(
+      S.String.annotations({
+        description: `The Actor who soft deleted the ${entityId.tableName}`,
+      })
+    ),
+  }) as const;
+export type UserTrackingColumns = typeof userTrackingColumns;
+
+export type Fields = Field.Fields;
+
+export const globalColumns = <const TableName extends string, const Brand extends string>(
+  entityId: EntityId.EntityId.SchemaInstance<TableName, Brand>
+) =>
+  ({
+    ...userTrackingColumns(entityId),
+    ...auditColumns(entityId),
+    // Optimistic locking
+    version: M.Generated(
+      S.Int.pipe(S.greaterThanOrEqualTo(1)).annotations({
+        description: `The version of the ${entityId.tableName}`,
+      })
+    ),
+    // Optional: Enhanced traceability
+    source: BS.FieldOptionOmittable(
+      S.String.annotations({
+        description: `The source of the ${entityId.tableName}`,
+      })
+    ),
+  }) as const;
+export type GlobalColumns = typeof globalColumns;
+
+export const makeFields = <const TableName extends string, const Brand extends string, const A extends Fields>(
+  entityId: EntityId.EntityId.SchemaInstance<TableName, Brand>,
+  a: A
+) => {
+  const idFields = {
+    id: S.optionalWith(entityId, { default: () => entityId.create() }).annotations({
+      description: `The public unique identifier for the ${entityId.tableName}`,
+    }),
+    _rowId: M.Generated(
+      entityId.modelRowIdSchema.annotations({
+        description: `The internal primary key for the ${entityId.tableName}`,
+      })
+    ),
+  } as const;
+  const defaultFields = {
+    ...idFields,
+    ...globalColumns(entityId),
+  } as const;
+  return {
+    ...defaultFields,
+    ...a,
+  } as const;
 };
-type DefaultFieldKeys = keyof DefaultFields<string, string>;
-type NoConflictingKeys<Fields> = Fields & { readonly [K in DefaultFieldKeys]?: never };
-type MakeFieldsReturn<
-  TableName extends string,
-  Brand extends string,
-  Fields extends VariantSchema.Field.Fields,
-> = Types.MergeLeft<DefaultFields<TableName, Brand>, Fields>;
-
-export const makeFields = <
-  const TableName extends string,
-  const Brand extends string,
-  const LinkedActions extends A.NonEmptyReadonlyArray<string>,
-  const Fields extends VariantSchema.Field.Fields,
->(
-  entityId: EntityId.EntityId<TableName, Brand, LinkedActions>,
-  fields: NoConflictingKeys<Fields>
-): MakeFieldsReturn<TableName, Brand, Fields> => ({
-  id: entityId.modelIdSchema,
-  _rowId: entityId.modelRowIdSchema,
-  version: M.Generated(
-    S.NonNegativeInt.pipe(S.greaterThanOrEqualTo(1)).annotations({
-      description: `The version of the ${entityId.tableName}`,
-    })
-  ),
-  // Optional: Enhanced traceability
-  source: BS.FieldOptionOmittable(
-    S.String.annotations({
-      description: `The source of the ${entityId.tableName}`,
-    })
-  ),
-  createdAt: M.Generated(
-    BS.DateTimeUtcFromAllAcceptable.annotations({ description: `When the ${entityId.tableName} was created.` })
-  ),
-  updatedAt: M.Generated(
-    BS.DateTimeUtcFromAllAcceptable.annotations({ description: `When the ${entityId.tableName} was last updated.` })
-  ),
-  deletedAt: BS.FieldOptionOmittable(
-    BS.DateTimeUtcFromAllAcceptable.annotations({ description: `When the ${entityId.tableName} was soft deleted.` })
-  ),
-  createdBy: BS.FieldOptionOmittable(
-    S.String.annotations({
-      description: `The Actor which created the ${entityId.tableName}.`,
-    })
-  ),
-  updatedBy: BS.FieldOptionOmittable(
-    S.String.annotations({
-      description: `The Actor who last updated the ${entityId.tableName}`,
-    })
-  ),
-  deletedBy: BS.FieldOptionOmittable(
-    S.String.annotations({
-      description: `The Actor who soft deleted the ${entityId.tableName}`,
-    })
-  ),
-  ...fields,
-});

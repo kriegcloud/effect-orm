@@ -28,7 +28,7 @@
     "build-cjs": "babel build/esm --plugins @babel/transform-export-namespace-from --plugins @babel/transform-modules-commonjs --out-dir build/cjs --source-maps",
     "build-annotate": "babel build/esm --plugins annotate-pure-calls --out-dir build/esm --source-maps",
     "dev": "tsc -b tsconfig.build.json --watch",
-    "check": "tsgo --noEmit -p tsconfig.json",
+    "check": "tsc -b tsconfig.json",
     "test": "bunx bun test",
     "coverage": "bun test --coverage",
     "lint": "biome check .",
@@ -38,24 +38,24 @@
     "dotenvx": "dotenvx run -f ../../../.env --"
   },
   "peerDependencies": {
+    "effect": "catalog:",
+    "@effect/platform": "catalog:",
     "@beep/constants": "workspace:^",
     "@effect/cluster": "catalog:",
-    "@effect/platform": "catalog:",
     "@effect/workflow": "catalog:",
-    "effect": "catalog:",
-    "picocolors": "catalog:",
-    "uuid": "catalog:"
+    "uuid": "catalog:",
+    "picocolors": "catalog:"
   },
   "devDependencies": {
+    "@effect/docgen": "catalog:",
+    "effect": "catalog:",
+    "@effect/platform": "catalog:",
     "@beep/constants": "workspace:^",
     "@effect/cluster": "catalog:",
-    "@effect/docgen": "catalog:",
-    "@effect/platform": "catalog:",
     "@effect/workflow": "catalog:",
-    "@total-typescript/ts-reset": "catalog:",
-    "effect": "catalog:",
+    "uuid": "catalog:",
     "picocolors": "catalog:",
-    "uuid": "catalog:"
+    "@total-typescript/ts-reset": "catalog:"
   },
   "effect": {
     "generateExports": {

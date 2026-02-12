@@ -3,22 +3,13 @@
   "include": ["src"],
   "references": [
     {
-      "path": "../../../packages/common/invariant"
+      "path": "../types"
     },
     {
-      "path": "../../../tooling/testkit"
+      "path": "../schema"
     },
     {
-      "path": "../../../packages/common/types"
-    },
-    {
-      "path": "../../../packages/common/identity"
-    },
-    {
-      "path": "../../../packages/common/utils"
-    },
-    {
-      "path": "../../../packages/common/schema"
+      "path": "../invariant"
     }
   ],
   "compilerOptions": {

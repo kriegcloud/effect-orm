@@ -8,15 +8,14 @@ import * as Effect from "effect/Effect";
 const waitFor = (ms: number) =>
   // @ts-expect-error
   Effect.async<void>((resume) => {
-    const timer = setTimeout(() => resume(Effect.void), ms);
+    const timer = setTimeout(() => resume(Effect.succeed(undefined)), ms);
     return () => {
       clearTimeout(timer);
     };
   });
 
-effect(
-  "debounce supports leading/trailing execution, flush, and cancel",
-  Effect.fn(function* () {
+effect("debounce supports leading/trailing execution, flush, and cancel", () =>
+  Effect.gen(function* () {
     let count = 0;
     const fn = debounce(
       () => {
@@ -46,9 +45,8 @@ effect(
   })
 );
 
-effect(
-  "throttle limits calls within the wait window",
-  Effect.fn(function* () {
+effect("throttle limits calls within the wait window", () =>
+  Effect.gen(function* () {
     let value = 0;
     const throttled = throttle(() => {
       value += 1;

@@ -6,7 +6,7 @@
  * synchronization. All commands are Effect-based and run with BunRuntime.
  *
  * @module @beep/tooling-cli
- * @since 0.1.0
+ * @since 1.0.0
  * @category CLI
  *
  * @example
@@ -31,41 +31,15 @@ import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunTerminal from "@effect/platform-bun/BunTerminal";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { agentsUsageReportCommand } from "./commands/agents-usage-report/index.js";
-import { agentsValidateCommand } from "./commands/agents-validate.js";
-import { analyzeAgentsCommand } from "./commands/analyze-agents/index.js";
-import { analyzeReadmesCommand } from "./commands/analyze-readmes/index.js";
-import { bootstrapSpecCommand } from "./commands/bootstrap-spec/index.js";
-import { contextFreshnessCommand } from "./commands/context-freshness/index.js";
-import { createSliceCommand } from "./commands/create-slice/index.js";
 import { docgenCommand } from "./commands/docgen.js";
 import { envCommand } from "./commands/env.js";
-import { findMissingDocsCommand } from "./commands/find-missing-docs.js";
+import { pruneUnusedDepsCommand } from "./commands/prune-unused-deps.js";
 import { syncCommand } from "./commands/sync.js";
-import { syncCursorRulesCommand } from "./commands/sync-cursor-rules.js";
 import { topoSortCommand } from "./commands/topo-sort.js";
-import { tsconfigSyncCommand } from "./commands/tsconfig-sync/index.js";
-import { verifyCommand } from "./commands/verify/index.js";
 
 const repoCommand = CliCommand.make("beep").pipe(
   CliCommand.withDescription("Beep repository maintenance CLI."),
-  CliCommand.withSubcommands([
-    agentsUsageReportCommand,
-    agentsValidateCommand,
-    analyzeAgentsCommand,
-    analyzeReadmesCommand,
-    bootstrapSpecCommand,
-    contextFreshnessCommand,
-    createSliceCommand,
-    docgenCommand,
-    findMissingDocsCommand,
-    envCommand,
-    syncCommand,
-    syncCursorRulesCommand,
-    topoSortCommand,
-    tsconfigSyncCommand,
-    verifyCommand,
-  ])
+  CliCommand.withSubcommands([docgenCommand, envCommand, pruneUnusedDepsCommand, syncCommand, topoSortCommand])
 );
 
 const runBeepCli = CliCommand.run(repoCommand, {
@@ -88,7 +62,7 @@ const runtimeLayers = Layer.mergeAll(BunContext.layer, BunTerminal.layer, FsUtil
  * import { runRepoCli } from "@beep/repo-cli"
  *
  * // Run docgen analyze command
- * runRepoCli(["bun", "run", "docgen", "analyze", "-p", "packages/common/schema"])
+ * runRepoCli(["bun", "run", "docgen", "analyze", "-p", "packages/common/contract"])
  *
  * // Run env command
  * runRepoCli(["bun", "run", "env"])

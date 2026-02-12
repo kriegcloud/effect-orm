@@ -41,6 +41,10 @@
     "plugins": [
       {
         "name": "@effect/language-service",
+        "transform": "@effect/language-service/transform",
+        "diagnosticSeverity": {
+          "classSelfMismatch": "off"
+        },
         "mermaidProvider": "mermaid.live",
         "namespaceImportPackages": [
           "effect",
@@ -133,15 +137,6 @@
       "@beep/identity/test/*": [
         "./packages/common/identity/test/*"
       ],
-      "@beep/wrap": [
-        "./packages/common/wrap/src/index"
-      ],
-      "@beep/wrap/*": [
-        "./packages/common/wrap/src/*"
-      ],
-      "@beep/wrap/test/*": [
-        "./packages/common/wrap/test/*"
-      ],
       "@beep/errors/client": [
         "./packages/common/errors/src/client"
       ],
@@ -153,6 +148,24 @@
       ],
       "@beep/errors/test/*": [
         "./packages/common/errors/test/*"
+      ],
+      "@beep/mock": [
+        "./packages/common/mock/src/index"
+      ],
+      "@beep/mock/*": [
+        "./packages/common/mock/src/*"
+      ],
+      "@beep/mock/test/*": [
+        "./packages/common/mock/test/*"
+      ],
+      "@beep/contract": [
+        "./packages/common/contract/src/index"
+      ],
+      "@beep/contract/*": [
+        "./packages/common/contract/src/*"
+      ],
+      "@beep/contract/test/*": [
+        "./packages/common/contract/test/*"
       ],
       "@beep/shared-domain": [
         "./packages/shared/domain/src/index"
@@ -199,24 +212,6 @@
       "@beep/shared-ui/test/*": [
         "./packages/shared/ui/test/*"
       ],
-      "@beep/ui-editor": [
-        "./packages/ui/editor/src/index"
-      ],
-      "@beep/ui-editor/*": [
-        "./packages/ui/editor/src/*"
-      ],
-      "@beep/ui-editor/test/*": [
-        "./packages/ui/editor/test/*"
-      ],
-      "@beep/ui-spreadsheet": [
-        "./packages/ui/spreadsheet/src/index"
-      ],
-      "@beep/ui-spreadsheet/*": [
-        "./packages/ui/spreadsheet/src/*"
-      ],
-      "@beep/ui-spreadsheet/test/*": [
-        "./packages/ui/spreadsheet/test/*"
-      ],
       "@beep/shared-env": [
         "./packages/shared/env/src/index"
       ],
@@ -225,15 +220,6 @@
       ],
       "@beep/shared-env/test/*": [
         "./packages/shared/env/test/*"
-      ],
-      "@beep/shared-ai": [
-        "./packages/shared/ai/src/index"
-      ],
-      "@beep/shared-ai/*": [
-        "./packages/shared/ai/src/*"
-      ],
-      "@beep/shared-ai/test/*": [
-        "./packages/shared/ai/test/*"
       ],
       "@beep/ui-core/*": [
         "./packages/ui/core/src/*"
@@ -355,6 +341,12 @@
       "@beep/runtime-client/test/*": [
         "./packages/runtime/client/test/*"
       ],
+      "@/*": [
+        "./apps/web/src/*"
+      ],
+      "@beep/interfere/*": [
+        "./apps/interfere/src/*"
+      ],
       "@beep/db-admin": [
         "./packages/_internal/db-admin/src/index"
       ],
@@ -409,182 +401,37 @@
       "@beep/testkit/test/*": [
         "./tooling/testkit/test/*"
       ],
-      "@beep/customization-domain": [
-        "./packages/customization/domain/src/index"
+      "@beep/notes/*": [
+        "./apps/notes/src/*"
       ],
-      "@beep/customization-domain/*": [
-        "./packages/customization/domain/src/*"
+      "@beep/lexical-schemas": [
+        "./packages/common/lexical-schemas/src/index"
       ],
-      "@beep/customization-domain/test/*": [
-        "./packages/customization/domain/test/*"
+      "@beep/lexical-schemas/*": [
+        "./packages/common/lexical-schemas/src/*"
       ],
-      "@beep/customization-tables": [
-        "./packages/customization/tables/src/index"
+      "@beep/lexical-schemas/test/*": [
+        "./packages/common/lexical-schemas/test/*"
       ],
-      "@beep/customization-tables/*": [
-        "./packages/customization/tables/src/*"
+      
+      "@beep/yjs": [
+        "./packages/common/yjs/src/index"
       ],
-      "@beep/customization-tables/test/*": [
-        "./packages/customization/tables/test/*"
+      "@beep/yjs/*": [
+        "./packages/common/yjs/src/*"
       ],
-      "@beep/customization-server": [
-        "./packages/customization/server/src/index"
+      "@beep/yjs/test/*": [
+        "./packages/common/yjs/test/*"
       ],
-      "@beep/customization-server/*": [
-        "./packages/customization/server/src/*"
+      
+            "@beep/bsl": [
+        "./packages/common/bsl/src/index"
       ],
-      "@beep/customization-server/test/*": [
-        "./packages/customization/server/test/*"
+      "@beep/bsl/*": [
+        "./packages/common/bsl/src/*"
       ],
-      "@beep/customization-client": [
-        "./packages/customization/client/src/index"
-      ],
-      "@beep/customization-client/*": [
-        "./packages/customization/client/src/*"
-      ],
-      "@beep/customization-client/test/*": [
-        "./packages/customization/client/test/*"
-      ],
-      "@beep/customization-ui": [
-        "./packages/customization/ui/src/index"
-      ],
-      "@beep/customization-ui/*": [
-        "./packages/customization/ui/src/*"
-      ],
-      "@beep/customization-ui/test/*": [
-        "./packages/customization/ui/test/*"
-      ],
-      "@beep/comms-domain": [
-        "./packages/comms/domain/src/index"
-      ],
-      "@beep/comms-domain/*": [
-        "./packages/comms/domain/src/*"
-      ],
-      "@beep/comms-tables": [
-        "./packages/comms/tables/src/index"
-      ],
-      "@beep/comms-tables/*": [
-        "./packages/comms/tables/src/*"
-      ],
-      "@beep/comms-server": [
-        "./packages/comms/server/src/index"
-      ],
-      "@beep/comms-server/*": [
-        "./packages/comms/server/src/*"
-      ],
-      "@beep/comms-client": [
-        "./packages/comms/client/src/index"
-      ],
-      "@beep/comms-client/*": [
-        "./packages/comms/client/src/*"
-      ],
-      "@beep/comms-ui": [
-        "./packages/comms/ui/src/index"
-      ],
-      "@beep/comms-ui/*": [
-        "./packages/comms/ui/src/*"
-      ],
-      "@beep/calendar-domain": [
-        "./packages/calendar/domain/src/index"
-      ],
-      "@beep/calendar-domain/*": [
-        "./packages/calendar/domain/src/*"
-      ],
-      "@beep/calendar-tables": [
-        "./packages/calendar/tables/src/index"
-      ],
-      "@beep/calendar-tables/*": [
-        "./packages/calendar/tables/src/*"
-      ],
-      "@beep/calendar-server": [
-        "./packages/calendar/server/src/index"
-      ],
-      "@beep/calendar-server/*": [
-        "./packages/calendar/server/src/*"
-      ],
-      "@beep/calendar-client": [
-        "./packages/calendar/client/src/index"
-      ],
-      "@beep/calendar-client/*": [
-        "./packages/calendar/client/src/*"
-      ],
-      "@beep/calendar-ui": [
-        "./packages/calendar/ui/src/index"
-      ],
-      "@beep/calendar-ui/*": [
-        "./packages/calendar/ui/src/*"
-      ],
-      "@beep/handler-factory-poc": [
-        "./scratchpad/handler-factory-poc/src/index"
-      ],
-      "@beep/handler-factory-poc/*": [
-        "./scratchpad/handler-factory-poc/src/*"
-      ],
-      "@beep/knowledge-domain": [
-        "./packages/knowledge/domain/src/index"
-      ],
-      "@beep/knowledge-domain/*": [
-        "./packages/knowledge/domain/src/*"
-      ],
-      "@beep/knowledge-tables": [
-        "./packages/knowledge/tables/src/index"
-      ],
-      "@beep/knowledge-tables/*": [
-        "./packages/knowledge/tables/src/*"
-      ],
-      "@beep/knowledge-server": [
-        "./packages/knowledge/server/src/index"
-      ],
-      "@beep/knowledge-server/*": [
-        "./packages/knowledge/server/src/*"
-      ],
-      "@beep/knowledge-client": [
-        "./packages/knowledge/client/src/index"
-      ],
-      "@beep/knowledge-client/*": [
-        "./packages/knowledge/client/src/*"
-      ],
-      "@beep/knowledge-ui": [
-        "./packages/knowledge/ui/src/index"
-      ],
-      "@beep/knowledge-ui/*": [
-        "./packages/knowledge/ui/src/*"
-      ],
-      "@beep/google-workspace-domain": [
-        "./packages/integrations/google-workspace/domain/src/index"
-      ],
-      "@beep/google-workspace-domain/*": [
-        "./packages/integrations/google-workspace/domain/src/*"
-      ],
-      "@beep/google-workspace-domain/test/*": [
-        "./packages/integrations/google-workspace/domain/test/*"
-      ],
-      "@beep/google-workspace-client": [
-        "./packages/integrations/google-workspace/client/src/index"
-      ],
-      "@beep/google-workspace-client/*": [
-        "./packages/integrations/google-workspace/client/src/*"
-      ],
-      "@beep/google-workspace-client/test/*": [
-        "./packages/integrations/google-workspace/client/test/*"
-      ],
-      "@beep/google-workspace-server": [
-        "./packages/integrations/google-workspace/server/src/index"
-      ],
-      "@beep/google-workspace-server/*": [
-        "./packages/integrations/google-workspace/server/src/*"
-      ],
-      "@beep/google-workspace-server/test/*": [
-        "./packages/integrations/google-workspace/server/test/*"
-      ],
-      "@beep/semantic-web": [
-        "./packages/common/semantic-web/src/index"
-      ],
-      "@beep/semantic-web/*": [
-        "./packages/common/semantic-web/src/*"
-      ],
-      "@beep/semantic-web/test/*": [
-        "./packages/common/semantic-web/test/*"
+      "@beep/bsl/test/*": [
+        "./packages/common/bsl/test/*"
       ]
     }
   }

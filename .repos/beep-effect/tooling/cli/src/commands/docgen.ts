@@ -15,14 +15,14 @@
  *   beep docgen <subcommand> [options]
  *
  * Examples:
- *   beep docgen init -p packages/common/schema
+ *   beep docgen init -p packages/common/contract
  *   beep docgen analyze -p packages/common/schema --json
  *   beep docgen generate --parallel 8
  *   beep docgen aggregate --clean
  *   beep docgen status --verbose
  *
  * @module docgen
- * @since 0.1.0
+ * @since 1.0.0
  * @see DOCGEN_CLI_IMPLEMENTATION.md for full specification
  */
 

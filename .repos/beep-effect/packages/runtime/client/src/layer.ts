@@ -1,13 +1,12 @@
 import { EnvValue } from "@beep/constants";
 import { clientEnv } from "@beep/shared-env/ClientEnv";
+import { ToasterService } from "@beep/ui/services/toaster.service";
 import { WebSdk } from "@effect/opentelemetry";
 import { FetchHttpClient } from "@effect/platform";
 import type { HttpClient } from "@effect/platform/HttpClient";
 import type * as KeyValueStore from "@effect/platform/KeyValueStore";
 import { BrowserKeyValueStore } from "@effect/platform-browser";
-import * as Clipboard from "@effect/platform-browser/Clipboard";
 import * as Geolocation from "@effect/platform-browser/Geolocation";
-import * as Permissions from "@effect/platform-browser/Permissions";
 import { Registry } from "@effect-atom/atom-react";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-proto";
@@ -78,24 +77,16 @@ export const WorkerClientLive = WorkerClient.Default;
 // Runtime assembly
 // ============================================================================
 
-type ClientRuntimeServices =
-  | Permissions.Permissions
-  | Clipboard.Clipboard
-  | HttpClient
-  | NetworkMonitor
-  | WorkerClient
-  | KeyValueStore.KeyValueStore;
+type ClientRuntimeServices = HttpClient | ToasterService | NetworkMonitor | WorkerClient | KeyValueStore.KeyValueStore;
 
 export type ClientRuntimeLayer = Layer.Layer<ClientRuntimeServices, never, never>;
 
 export const clientRuntimeLayer = Layer.mergeAll(
-  Registry.layer,
+  Layer.provideMerge(ToasterService.Default, Registry.layer),
   HttpClientLive,
   ObservabilityLive,
   NetworkMonitorLive,
   WorkerClientLive,
   BrowserKeyValueStore.layerLocalStorage,
-  GeoLocationLive,
-  Clipboard.layer,
-  Permissions.layer
+  GeoLocationLive
 ).pipe(Layer.provide(LogLevelLive), Layer.provideMerge(Layer.setConfigProvider(configProvider)));

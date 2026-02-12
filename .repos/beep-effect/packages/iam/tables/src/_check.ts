@@ -6,9 +6,8 @@ import type {
   Jwks,
   Member,
   OAuthAccessToken,
-  OAuthClient,
+  OAuthApplication,
   OAuthConsent,
-  OAuthRefreshToken,
   OrganizationRole,
   Passkey,
   RateLimit,
@@ -54,6 +53,30 @@ export const _checkInsertJwks: typeof Jwks.Model.insert.Encoded = {} as InferIns
 export const _memberSelect: typeof Member.Model.select.Encoded = {} as InferSelectModel<typeof tables.member>;
 
 export const _checkInsertMember: typeof Member.Model.insert.Encoded = {} as InferInsertModel<typeof tables.member>;
+
+export const _oauthAccessToken: typeof OAuthAccessToken.Model.select.Encoded = {} as InferSelectModel<
+  typeof tables.oauthAccessToken
+>;
+
+export const _checkInsertOAuthAccessToken: typeof OAuthAccessToken.Model.insert.Encoded = {} as InferInsertModel<
+  typeof tables.oauthAccessToken
+>;
+
+export const _oauthApplicationSelect: typeof OAuthApplication.Model.select.Encoded = {} as InferSelectModel<
+  typeof tables.oauthApplication
+>;
+
+export const _checkInsertOAuthApplication: typeof OAuthApplication.Model.insert.Encoded = {} as InferInsertModel<
+  typeof tables.oauthApplication
+>;
+
+export const _oauthConsentSelect: typeof OAuthConsent.Model.select.Encoded = {} as InferSelectModel<
+  typeof tables.oauthConsent
+>;
+
+export const _checkInsertOAuthConsent: typeof OAuthConsent.Model.insert.Encoded = {} as InferInsertModel<
+  typeof tables.oauthConsent
+>;
 
 export const _organizationRoleSelect: typeof OrganizationRole.Model.select.Encoded = {} as InferSelectModel<
   typeof tables.organizationRole
@@ -121,40 +144,4 @@ export const _walletAddressSelect: typeof WalletAddress.Model.select.Encoded = {
 
 export const _checkInsertWalletAddress: typeof WalletAddress.Model.insert.Encoded = {} as InferInsertModel<
   typeof tables.walletAddress
->;
-
-// OAuth Client
-export const _oauthClientSelect: typeof OAuthClient.Model.select.Encoded = {} as InferSelectModel<
-  typeof tables.oauthClient
->;
-
-export const _checkInsertOAuthClient: typeof OAuthClient.Model.insert.Encoded = {} as InferInsertModel<
-  typeof tables.oauthClient
->;
-
-// OAuth Access Token
-export const _oauthAccessTokenSelect: typeof OAuthAccessToken.Model.select.Encoded = {} as InferSelectModel<
-  typeof tables.oauthAccessToken
->;
-
-export const _checkInsertOAuthAccessToken: typeof OAuthAccessToken.Model.insert.Encoded = {} as InferInsertModel<
-  typeof tables.oauthAccessToken
->;
-
-// OAuth Refresh Token
-export const _oauthRefreshTokenSelect: typeof OAuthRefreshToken.Model.select.Encoded = {} as InferSelectModel<
-  typeof tables.oauthRefreshToken
->;
-
-export const _checkInsertOAuthRefreshToken: typeof OAuthRefreshToken.Model.insert.Encoded = {} as InferInsertModel<
-  typeof tables.oauthRefreshToken
->;
-
-// OAuth Consent
-export const _oauthConsentSelect: typeof OAuthConsent.Model.select.Encoded = {} as InferSelectModel<
-  typeof tables.oauthConsent
->;
-
-export const _checkInsertOAuthConsent: typeof OAuthConsent.Model.insert.Encoded = {} as InferInsertModel<
-  typeof tables.oauthConsent
 >;

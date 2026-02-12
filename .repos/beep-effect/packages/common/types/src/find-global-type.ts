@@ -61,8 +61,7 @@ type FindBar = FindGlobalInstanceType<'Bar'>; // Works
 @category Utilities
 */
 export type FindGlobalInstanceType<Name extends string> = Name extends string
-  ? // biome-ignore lint/suspicious/noExplicitAny: Required for inferring constructor instance types from globalThis
-    typeof globalThis extends Record<Name, abstract new (...arguments_: any[]) => infer T>
+  ? typeof globalThis extends Record<Name, abstract new (...arguments_: any[]) => infer T>
     ? T
     : never
   : never;

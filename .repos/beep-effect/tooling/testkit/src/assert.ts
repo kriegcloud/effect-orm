@@ -3,7 +3,6 @@
  */
 
 import { expect } from "bun:test";
-import { Effect } from "effect";
 import type * as Cause from "effect/Cause";
 import * as Either from "effect/Either";
 import * as Equal from "effect/Equal";
@@ -11,16 +10,10 @@ import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import type { UnsafeAny } from "./internal/types";
-
 // ----------------------------
 // Primitives
 // ----------------------------
-/**
- * Yield to allow forked fibers to process.
- * Use after `send()` or when waiting for async effects.
- * Multiple yields handle delay timer registration.
- */
-export const yieldFibers = Effect.yieldNow().pipe(Effect.repeatN(9));
+
 /**
  * Throws an `AssertionError` with the provided error message.
  *
@@ -29,109 +22,6 @@ export const yieldFibers = Effect.yieldNow().pipe(Effect.repeatN(9));
 export function fail(message: string): never {
   throw new Error(message);
 }
-
-// ----------------------------
-// Chai-style assertion namespace
-// ----------------------------
-
-/**
- * Chai-style assertion namespace that can be called directly or used with method accessors.
- *
- * @example
- * // Direct call
- * assert(condition, "message")
- *
- * // Method calls
- * assert.isTrue(value)
- * assert.isDefined(value)
- * assert.strictEqual(a, b)
- *
- * @since 0.1.0
- */
-export interface Assert {
-  (condition: unknown, message?: string): asserts condition;
-  isDefined: <T>(value: T | undefined | null, message?: string) => asserts value is T;
-  isUndefined: (value: unknown, message?: string) => void;
-  isTrue: (value: unknown, message?: string) => asserts value;
-  isFalse: (value: boolean, message?: string) => void;
-  isString: (value: unknown, message?: string) => asserts value is string;
-  isNumber: (value: unknown, message?: string) => asserts value is number;
-  isNotEmpty: (value: string | unknown[], message?: string) => void;
-  strictEqual: <A>(actual: A, expected: A, message?: string) => void;
-  ok: (value: unknown, message?: string) => asserts value;
-  isOk: (value: unknown, message?: string) => asserts value;
-}
-
-function assertBase(condition: unknown, message?: string): asserts condition {
-  if (!condition) {
-    fail(message ?? "Assertion failed");
-  }
-}
-
-function isDefined<T>(value: T | undefined | null, message?: string): asserts value is T {
-  if (value === undefined || value === null) {
-    fail(message ?? "Expected value to be defined");
-  }
-}
-
-function isUndefined(value: unknown, message?: string): void {
-  if (value !== undefined) {
-    fail(message ?? "Expected value to be undefined");
-  }
-}
-
-function isTrue(value: unknown, message?: string): asserts value {
-  strictEqual(value, true, message ?? "Expected value to be true");
-}
-
-function isFalse(value: boolean, message?: string): void {
-  strictEqual(value, false, message ?? "Expected value to be false");
-}
-
-function isString(value: unknown, message?: string): asserts value is string {
-  if (typeof value !== "string") {
-    fail(message ?? `Expected string but got ${typeof value}`);
-  }
-}
-
-function isNumber(value: unknown, message?: string): asserts value is number {
-  if (typeof value !== "number") {
-    fail(message ?? `Expected number but got ${typeof value}`);
-  }
-}
-
-function isNotEmpty(value: string | unknown[], message?: string): void {
-  if (value.length === 0) {
-    fail(message ?? "Expected value to not be empty");
-  }
-}
-
-function ok(value: unknown, message?: string): asserts value {
-  if (!value) {
-    fail(message ?? "Expected value to be truthy");
-  }
-}
-
-// isOk is an alias for ok (Chai compatibility)
-const isOk = ok;
-
-/**
- * Chai-style assertion object that can be called directly or with methods.
- *
- * @since 0.1.0
- */
-export const assert: Assert = Object.assign(assertBase, {
-  isDefined,
-  isUndefined,
-  isTrue,
-  isFalse,
-  isString,
-  isNumber,
-  isNotEmpty,
-  strictEqual,
-  ok,
-  isOk,
-});
 
 /**
  * Asserts that `actual` is equal to `expected` using the `Equal.equals` trait.

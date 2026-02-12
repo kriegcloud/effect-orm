@@ -6,49 +6,34 @@
       "path": "tsconfig.src.json"
     },
     {
-      "path": "../../../packages/common/invariant"
+      "path": "../tables"
     },
     {
-      "path": "../../../tooling/testkit"
+      "path": "../domain"
     },
     {
-      "path": "../../../packages/common/types"
+      "path": "../../common/identity"
     },
     {
-      "path": "../../../packages/common/identity"
+      "path": "../../shared/env"
     },
     {
-      "path": "../../../packages/common/utils"
+      "path": "../../shared/domain"
     },
     {
-      "path": "../../../packages/common/schema"
+      "path": "../../shared/server"
     },
     {
-      "path": "../../../packages/common/constants"
+      "path": "../../common/schema/tsconfig.src.json"
     },
     {
-      "path": "../../../packages/ui/core"
+      "path": "../../common/utils"
     },
     {
-      "path": "../../../packages/common/errors"
+      "path": "../../common/constants"
     },
     {
-      "path": "../../../packages/shared/domain"
-    },
-    {
-      "path": "../../../packages/iam/domain"
-    },
-    {
-      "path": "../../../packages/shared/env"
-    },
-    {
-      "path": "../../../packages/shared/server"
-    },
-    {
-      "path": "../../../packages/shared/tables"
-    },
-    {
-      "path": "../../../packages/iam/tables"
+      "path": "../../ui/core"
     }
   ],
   "compilerOptions": {

@@ -19,7 +19,6 @@ import type * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as F from "effect/Function";
 import * as O from "effect/Option";
-import * as P from "effect/Predicate";
 import type * as Pretty from "effect/Pretty";
 import type * as R from "effect/Record";
 import * as AST from "effect/SchemaAST";
@@ -578,13 +577,13 @@ export const getUnderlyingType = (ast: AST.AST): "string" | "number" | "boolean"
     case "BooleanKeyword":
       return "boolean" as const;
     case "Literal":
-      if (P.isString(ast.literal)) {
+      if (typeof ast.literal === "string") {
         return "string" as const;
       }
-      if (P.isNumber(ast.literal)) {
+      if (typeof ast.literal === "number") {
         return "number" as const;
       }
-      if (P.isBoolean(ast.literal)) {
+      if (typeof ast.literal === "boolean") {
         return "boolean" as const;
       }
       return "unknown" as const;

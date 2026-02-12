@@ -166,18 +166,14 @@ Combines scoped resource management with live services. Use when you need finali
 
 ```typescript
 import * as Effect from "effect/Effect";
-import { FileSystem } from "@effect/platform";
 import { scopedLive } from "@beep/testkit";
 
 scopedLive("manages temp file", () =>
-  Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const path = "/tmp/test";
-    yield* Effect.addFinalizer(() => fs.remove(path).pipe(Effect.orElseSucceed(() => void 0)));
-    yield* fs.writeFileString(path, "data");
-    const content = yield* fs.readFileString(path);
-    return content;
-  })
+  Effect.acquireUseRelease(
+    Effect.sync(() => fs.openSync("/tmp/test", "w")),
+    (fd) => Effect.sync(() => fs.writeSync(fd, "data")),
+    (fd) => Effect.sync(() => fs.closeSync(fd))
+  )
 );
 ```
 
@@ -407,7 +403,7 @@ assertFailure(failure, Cause.fail("error"));
 | `@effect/sql-drizzle` | Drizzle ORM integration with Effect SQL |
 | `@testcontainers/postgresql` | Ephemeral PostgreSQL containers for testing |
 | `drizzle-orm` | Drizzle ORM for type-safe database operations |
-| `pg` | PostgreSQL client for Node.js |
+| `postgres` | PostgreSQL client for Node.js |
 
 ## Integration
 
@@ -416,7 +412,7 @@ This package is designed to be used by all `@beep/*` packages that require Effec
 - **Database testing**: Use with `@beep/db-admin` for ephemeral PostgreSQL containers via Testcontainers
 - **Repository testing**: Test repository implementations from `packages/*/server` with real or mock database connections
 - **Domain logic testing**: Test pure domain logic from `packages/*/domain` using `live` runner for real services or `effect` runner for controlled test environments
-- **CLIENT testing**: Test client contracts from `packages/*/client` with mock service layers
+- **SDK testing**: Test client contracts from `packages/*/sdk` with mock service layers
 
 ## Development
 

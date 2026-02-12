@@ -5,9 +5,8 @@ import * as Effect from "effect/Effect";
 import * as F from "effect/Function";
 import { asyncNoOp, asyncNullOp, noOp, nullOp, nullOpE } from "../src/noOps";
 
-effect(
-  "sync no-op helpers return stable outputs",
-  Effect.fn(function* () {
+effect("sync no-op helpers return stable outputs", () =>
+  Effect.gen(function* () {
     expect(noOp()).toBeUndefined();
     expect(nullOp()).toBeNull();
 
@@ -20,9 +19,8 @@ effect(
   })
 );
 
-effect(
-  "async no-ops resolve quickly without side effects",
-  Effect.fn(function* () {
+effect("async no-ops resolve quickly without side effects", () =>
+  Effect.gen(function* () {
     const results = yield* Effect.promise(() =>
       Promise.all(
         F.pipe(
@@ -36,9 +34,8 @@ effect(
   })
 );
 
-effect(
-  "nullOpE composes in Effect pipelines",
-  Effect.fn(function* () {
+effect("nullOpE composes in Effect pipelines", () =>
+  Effect.gen(function* () {
     const combined = yield* Effect.gen(function* () {
       const first = yield* nullOpE();
       const second = yield* Effect.succeed("ok");
@@ -50,9 +47,8 @@ effect(
   })
 );
 
-effect(
-  "no-op helpers keep references stable and callable",
-  Effect.fn(function* () {
+effect("no-op helpers keep references stable and callable", () =>
+  Effect.gen(function* () {
     const snapshot = [noOp, nullOp, asyncNoOp, asyncNullOp, nullOpE];
     const again = [noOp, nullOp, asyncNoOp, asyncNullOp, nullOpE];
 

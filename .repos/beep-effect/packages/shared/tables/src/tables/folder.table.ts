@@ -1,6 +1,6 @@
 import { SharedEntityIds } from "@beep/shared-domain";
 import * as pg from "drizzle-orm/pg-core";
-import { OrgTable } from "../org-table";
+import { OrgTable } from "../OrgTable";
 import { user } from "./user.table";
 
 export const folder = OrgTable.make(SharedEntityIds.FolderId)(
@@ -12,9 +12,5 @@ export const folder = OrgTable.make(SharedEntityIds.FolderId)(
       .$type<SharedEntityIds.UserId.Type>(),
     name: pg.text("name").notNull(),
   },
-  (t) => [
-    // Organization ID index for RLS filtering
-    pg.index("folder_organization_id_idx").on(t.organizationId),
-    pg.index("folder_user_idx").on(t.userId),
-  ]
+  (t) => [pg.index("folder_user_idx").on(t.userId)]
 );

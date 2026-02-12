@@ -8,10 +8,13 @@
       "path": "../apps/server/tsconfig.build.json"
     },
     {
-      "path": "../apps/marketing/tsconfig.build.json"
+      "path": "../apps/web/tsconfig.build.json"
     },
     {
-      "path": "../apps/todox/tsconfig.build.json"
+      "path": "../apps/notes/tsconfig.build.json"
+    },
+    {
+      "path": "../apps/interfere/tsconfig.build.json"
     }
   ]
 }

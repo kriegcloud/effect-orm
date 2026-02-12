@@ -48,7 +48,7 @@ describe("createCrossOriginEmbedderPolicyHeader", () => {
     });
 
     it("should return None when value creator returns undefined", async () => {
-      headerValueCreatorMock.mockReturnValue(Effect.void.pipe(Effect.as(undefined)));
+      headerValueCreatorMock.mockReturnValue(Effect.succeed(undefined));
 
       const result = await runEffect(createCrossOriginEmbedderPolicyHeader(false, headerValueCreatorMock));
 

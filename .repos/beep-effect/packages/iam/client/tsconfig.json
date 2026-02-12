@@ -1,10 +1,6 @@
 {
   "extends": "../../../tsconfig.base.jsonc",
   "include": [],
-  "compilerOptions": {
-    "tsBuildInfoFile": "./build/tsconfig.tsbuildinfo",
-    "plugins": []
-  },
   "references": [
     {
       "path": "tsconfig.src.json"

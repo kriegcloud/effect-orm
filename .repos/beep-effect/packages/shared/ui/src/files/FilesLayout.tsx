@@ -62,21 +62,19 @@ export const FilesLayout: React.FC<React.PropsWithChildren> = ({ children }) => 
             ) : null}
 
             <DropdownMenu>
-              <DropdownMenu.Trigger
-                render={() => (
-                  <Button variant="outlined" size="small">
-                    <Plus className="h-4 w-4" />
-                    New
-                  </Button>
-                )}
-              />
+              <DropdownMenu.Trigger asChild>
+                <Button variant="outlined" size="small">
+                  <Plus className="h-4 w-4" />
+                  New
+                </Button>
+              </DropdownMenu.Trigger>
 
               <DropdownMenu.Content align="end">
                 <DropdownMenu.Item
                   onClick={() => {
                     startUpload(
                       StartUploadInput.makeRoot({
-                        entityKind: EntityKind.Enum.shared_user,
+                        entityKind: EntityKind.Enum.user,
                         entityIdentifier: SharedEntityIds.UserId.create(),
                         entityAttribute: "image",
                         metadata: mockMetadata(),

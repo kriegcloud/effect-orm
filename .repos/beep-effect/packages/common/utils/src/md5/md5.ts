@@ -3,20 +3,37 @@
  * @module
  */
 
-import { thunkZero } from "@beep/utils/thunk";
 import * as A from "effect/Array";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as F from "effect/Function";
 import * as O from "effect/Option";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { Md5ComputationError, UnicodeEncodingError } from "./errors";
-// Re-export error types for backward compatibility
-export { Md5ComputationError, UnicodeEncodingError };
+
+/**
+ * Error thrown when MD5 hash computation fails
+ * @since 1.0.0
+ * @category Errors
+ */
+export class Md5ComputationError extends S.TaggedError<Md5ComputationError>()("Md5ComputationError", {
+  message: S.String,
+  cause: S.Unknown,
+}) {}
+
+/**
+ * Error thrown when Unicode encoding fails
+ * @since 1.0.0
+ * @category Errors
+ */
+export class UnicodeEncodingError extends S.TaggedError<UnicodeEncodingError>()("UnicodeEncodingError", {
+  message: S.String,
+  codePoint: S.Number,
+}) {}
 
 /**
  * Immutable MD5 hasher state
- * @since 0.1.0
+ * @since 1.0.0
  * @category Models
  */
 export interface Md5State {
@@ -30,7 +47,7 @@ export interface Md5State {
 
 /**
  * Serializable hasher state for transferring between workers
- * @since 0.1.0
+ * @since 1.0.0
  * @category Models
  */
 export interface SerializableMd5State {
@@ -56,7 +73,7 @@ const MAX_UNICODE_CODEPOINT = 0x10ffff;
 
 /**
  * Create initial MD5 state
- * @since 0.1.0
+ * @since 1.0.0
  * @category Constructors
  */
 export const makeState = (): Md5State => {
@@ -296,7 +313,7 @@ const toHex = (x: Int32Array): string => {
 /**
  * Append UTF-8 string to hasher state
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Operations
  *
  * @remarks
@@ -381,7 +398,7 @@ export const appendStr =
 /**
  * Append ASCII string to hasher state
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Operations
  *
  * @remarks
@@ -411,7 +428,7 @@ export const appendAsciiStr =
 
       while (remaining > 0) {
         const charCodeOpt = F.pipe(str, Str.charCodeAt(j));
-        buf8[bufLen++] = O.getOrElse(charCodeOpt, thunkZero);
+        buf8[bufLen++] = O.getOrElse(charCodeOpt, () => 0);
         j++;
         remaining--;
       }
@@ -435,7 +452,7 @@ export const appendAsciiStr =
 /**
  * Append byte array to hasher state
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category Operations
  *
  * @remarks
@@ -487,7 +504,7 @@ export const appendByteArray =
 
 /**
  * Finalize hash computation and return result
- * @since 0.1.0
+ * @since 1.0.0
  * @category Operations
  */
 export const finalize =
@@ -537,7 +554,7 @@ export const finalize =
         const hi = F.pipe(
           hiOpt,
           O.flatMap((s) => (F.pipe(s, Str.isEmpty) ? O.none() : O.some(Number.parseInt(s, 16)))),
-          O.getOrElse(thunkZero)
+          O.getOrElse(() => 0)
         );
 
         buf32[14] = lo;
@@ -551,28 +568,26 @@ export const finalize =
 
 /**
  * Hash a UTF-8 string
- * @since 0.1.0
+ * @since 1.0.0
  * @category Hashing
  */
-export const hashStr: (
+export const hashStr = (
   str: string,
-  raw?: boolean
-) => Effect.Effect<string | Int32Array, UnicodeEncodingError | Md5ComputationError> = Effect.fn(function* (
-  str,
   raw = false
-) {
-  const state = makeState();
-  const withStr = yield* F.pipe(state, appendStr(str));
-  return yield* F.pipe(withStr, finalize(raw));
-});
+): Effect.Effect<string | Int32Array, UnicodeEncodingError | Md5ComputationError> =>
+  Effect.gen(function* () {
+    const state = makeState();
+    const withStr = yield* F.pipe(state, appendStr(str));
+    return yield* F.pipe(withStr, finalize(raw));
+  });
 
 /**
  * Hash an ASCII string
- * @since 0.1.0
+ * @since 1.0.0
  * @category Hashing
  */
-export const hashAsciiStr: (str: string, raw?: boolean) => Effect.Effect<string | Int32Array, Md5ComputationError> =
-  Effect.fn(function* (str, raw = false) {
+export const hashAsciiStr = (str: string, raw = false): Effect.Effect<string | Int32Array, Md5ComputationError> =>
+  Effect.gen(function* () {
     const state = makeState();
     const withStr = F.pipe(state, appendAsciiStr(str));
     return yield* F.pipe(withStr, finalize(raw));
@@ -581,7 +596,7 @@ export const hashAsciiStr: (str: string, raw?: boolean) => Effect.Effect<string 
 /**
  * Get serializable state for transfer between workers
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category State Management
  *
  * @remarks
@@ -610,7 +625,7 @@ export const getSerializableState = (state: Md5State): SerializableMd5State => {
 /**
  * Restore state from serializable format
  *
- * @since 0.1.0
+ * @since 1.0.0
  * @category State Management
  *
  * @remarks
@@ -640,7 +655,7 @@ export const setSerializableState = (serializedState: SerializableMd5State): Md5
   const bufLen = F.pipe(buf, Str.length);
   for (let i = 0; i < bufLen; i += 1) {
     const charCodeOpt = F.pipe(buf, Str.charCodeAt(i));
-    state.buffer8[i] = O.getOrElse(charCodeOpt, thunkZero);
+    state.buffer8[i] = O.getOrElse(charCodeOpt, () => 0);
   }
 
   return Data.struct({
@@ -652,19 +667,20 @@ export const setSerializableState = (serializedState: SerializableMd5State): Md5
 
 /**
  * Self-test to verify MD5 implementation
- * @since 0.1.0
+ * @since 1.0.0
  * @category Testing
  */
-export const selfTest: () => Effect.Effect<void, Md5ComputationError | UnicodeEncodingError> = Effect.fn(function* () {
-  const result = yield* hashStr("hello");
+export const selfTest = (): Effect.Effect<void, Md5ComputationError | UnicodeEncodingError> =>
+  Effect.gen(function* () {
+    const result = yield* hashStr("hello");
 
-  if (result !== "5d41402abc4b2a76b9719d911017c592") {
-    return yield* new Md5ComputationError({
-      message: "MD5 self-test failed",
-      cause: { expected: "5d41402abc4b2a76b9719d911017c592", actual: result },
-    });
-  }
-});
+    if (result !== "5d41402abc4b2a76b9719d911017c592") {
+      return yield* new Md5ComputationError({
+        message: "MD5 self-test failed",
+        cause: { expected: "5d41402abc4b2a76b9719d911017c592", actual: result },
+      });
+    }
+  });
 
 // Run self-test at module initialization
 Effect.runSync(selfTest());

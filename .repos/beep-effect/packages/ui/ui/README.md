@@ -346,6 +346,29 @@ function AnimatedComponent() {
 - `useScrollProgress`: Scroll-based progress tracking
 - `features`: Framer Motion feature flags for optimization
 
+## Rich Text Editing with Plate.js
+
+The `components/` directory contains 150+ Plate.js editor components for building rich text editing experiences:
+
+```tsx
+import { PlateEditor } from "@beep/ui/components/plate-editor";
+import { BasicNodesPlugin } from "@platejs/basic-nodes";
+
+function EditorPage() {
+  return (
+    <PlateEditor
+      plugins={[BasicNodesPlugin]}
+      initialValue={[
+        {
+          type: "p",
+          children: [{ text: "Start typing..." }],
+        },
+      ]}
+    />
+  );
+}
+```
+
 **Key Plate.js Components Available**:
 - **Editor Core**: `plate-editor`, `editor-toolbar`, `fixed-toolbar`
 - **Nodes**: `paragraph-node`, `heading-node`, `blockquote-node`, `code-block-node`
@@ -492,7 +515,7 @@ const markdown = htmlToMarkdown("<h1>Hello</h1><p>World</p>");
 | `@mui/x-date-pickers` | Date/time pickers              |
 | `@mui/x-tree-view`    | Tree view component            |
 | `@mui/lab`            | MUI experimental components    |
-| `@base-ui/*`          | Base UI primitives for shadcn  |
+| `@radix-ui/*`         | Radix UI primitives for shadcn |
 | `lucide-react`        | Icon library                   |
 | `@iconify/react`      | Iconify icon framework         |
 
@@ -511,6 +534,8 @@ const markdown = htmlToMarkdown("<h1>Hello</h1><p>World</p>");
 
 | Library                | Purpose                                       |
 |------------------------|-----------------------------------------------|
+| `platejs`              | Plate.js rich text editor                     |
+| `@platejs/*`           | Plate.js plugins (autoformat, markdown, etc.) |
 | `@tanstack/react-form` | Form state management                         |
 | `react-markdown`       | Markdown rendering                            |
 | `turndown`             | HTML to markdown conversion                   |
@@ -728,7 +753,7 @@ When making changes to this package:
 ## Relationship to Other Packages
 
 - `@beep/ui-core` - Upstream theme primitives and design tokens
--  - Primary consumer of components and layouts
+- `apps/web` - Primary consumer of components and layouts
 - `packages/*/ui` - Feature-specific UI components that compose these base components
 - `@beep/schema` - Validation schemas used in forms
 - `@beep/utils` - Pure utilities for data transformation

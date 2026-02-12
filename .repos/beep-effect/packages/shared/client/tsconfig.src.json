@@ -4,43 +4,22 @@
   "exclude": [],
   "references": [
     {
-      "path": "../../../packages/common/invariant"
+      "path": "../../common/schema/tsconfig.src.json"
     },
     {
-      "path": "../../../tooling/testkit"
+      "path": "../../common/utils"
     },
     {
-      "path": "../../../packages/common/types"
+      "path": "../../common/identity"
     },
     {
-      "path": "../../../packages/common/identity"
+      "path": "../domain"
     },
     {
-      "path": "../../../packages/common/utils"
+      "path": "../env"
     },
     {
-      "path": "../../../packages/common/schema"
-    },
-    {
-      "path": "../../../packages/common/constants"
-    },
-    {
-      "path": "../../../packages/common/errors"
-    },
-    {
-      "path": "../../../packages/shared/domain"
-    },
-    {
-      "path": "../../../packages/shared/env"
-    },
-    {
-      "path": "../../../packages/runtime/client"
-    },
-    {
-      "path": "../../../packages/ui/core"
-    },
-    {
-      "path": "../../../packages/ui/ui"
+      "path": "../../runtime/client"
     }
   ],
   "compilerOptions": {

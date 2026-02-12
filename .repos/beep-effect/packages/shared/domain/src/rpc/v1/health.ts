@@ -5,14 +5,9 @@ import * as S from "effect/Schema";
 
 const $I = $SharedDomainId.create("rpc/health");
 
-export class Success extends S.Class<Success>($I`Success`)(
-  {
-    status: BS.LiteralWithDefault("ok"),
-  },
-  $I.annotations("Success", {
-    description: "Health check success response indicating the service is operational",
-  })
-) {}
+export class Success extends S.Class<Success>($I`Success`)({
+  status: BS.LiteralWithDefault("ok"),
+}) {}
 
 export const Contract = Rpc.make("getHealth", {
   success: Success,

@@ -12,7 +12,7 @@
  * - output: CLI output formatting with colors
  *
  * @module docgen/shared
- * @since 0.1.0
+ * @since 1.0.0
  */
 
 /**

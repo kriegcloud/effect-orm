@@ -3,37 +3,16 @@
   "include": ["src"],
   "references": [
     {
-      "path": "../../../packages/common/invariant"
+      "path": "../../shared/tables"
     },
     {
-      "path": "../../../tooling/testkit"
+      "path": "../../shared/domain"
     },
     {
-      "path": "../../../packages/common/types"
+      "path": "../../common/schema/tsconfig.src.json"
     },
     {
-      "path": "../../../packages/common/identity"
-    },
-    {
-      "path": "../../../packages/common/utils"
-    },
-    {
-      "path": "../../../packages/common/schema"
-    },
-    {
-      "path": "../../../packages/common/constants"
-    },
-    {
-      "path": "../../../packages/common/errors"
-    },
-    {
-      "path": "../../../packages/shared/domain"
-    },
-    {
-      "path": "../../../packages/documents/domain"
-    },
-    {
-      "path": "../../../packages/shared/tables"
+      "path": "../domain"
     }
   ],
   "compilerOptions": {

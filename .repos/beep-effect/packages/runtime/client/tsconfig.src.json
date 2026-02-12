@@ -4,34 +4,19 @@
   "exclude": ["build"],
   "references": [
     {
-      "path": "../../../packages/common/invariant"
+      "path": "../../common/types"
     },
     {
-      "path": "../../../tooling/testkit"
+      "path": "../../common/utils"
     },
     {
-      "path": "../../../packages/common/types"
+      "path": "../../common/constants"
     },
     {
-      "path": "../../../packages/common/identity"
+      "path": "../../shared/env"
     },
     {
-      "path": "../../../packages/common/utils"
-    },
-    {
-      "path": "../../../packages/common/schema"
-    },
-    {
-      "path": "../../../packages/common/constants"
-    },
-    {
-      "path": "../../../packages/common/errors"
-    },
-    {
-      "path": "../../../packages/shared/domain"
-    },
-    {
-      "path": "../../../packages/shared/env"
+      "path": "../../ui/ui"
     }
   ],
   "compilerOptions": {

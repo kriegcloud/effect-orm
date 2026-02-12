@@ -13,9 +13,8 @@ import {
 import { Effect } from "effect";
 
 // Test pluralize function with regular cases
-effect(
-  "pluralize handles regular words correctly",
-  Effect.fn(function* () {
+effect("pluralize handles regular words correctly", () =>
+  Effect.gen(function* () {
     // Basic pluralization - add 's'
     expect(pluralize("cat")).toBe("cats");
     expect(pluralize("dog")).toBe("dogs");
@@ -73,9 +72,8 @@ effect(
 );
 
 // Test pluralize function with irregular cases
-effect(
-  "pluralize handles irregular words correctly",
-  Effect.fn(function* () {
+effect("pluralize handles irregular words correctly", () =>
+  Effect.gen(function* () {
     expect(pluralize("address")).toBe("addresses");
     expect(pluralize("campus")).toBe("campuses");
     expect(pluralize("child")).toBe("children");
@@ -90,9 +88,8 @@ effect(
 );
 
 // Test singularize function with regular cases
-effect(
-  "singularize handles regular words correctly",
-  Effect.fn(function* () {
+effect("singularize handles regular words correctly", () =>
+  Effect.gen(function* () {
     // Basic singularization - remove 's'
     expect(singularize("cats")).toBe("cat");
     expect(singularize("dogs")).toBe("dog");
@@ -145,9 +142,8 @@ effect(
 );
 
 // Test singularize function with irregular cases
-effect(
-  "singularize handles irregular words correctly",
-  Effect.fn(function* () {
+effect("singularize handles irregular words correctly", () =>
+  Effect.gen(function* () {
     expect(singularize("addresses")).toBe("address");
     expect(singularize("campuses")).toBe("campus");
     expect(singularize("children")).toBe("child");
@@ -162,9 +158,8 @@ effect(
 );
 
 // Test singularize function with words that are already singular
-effect(
-  "singularize handles words that are already singular",
-  Effect.fn(function* () {
+effect("singularize handles words that are already singular", () =>
+  Effect.gen(function* () {
     // Words ending in 'us' that are already singular
     expect(singularize("campus")).toBe("campus");
     expect(singularize("status")).toBe("status");
@@ -189,9 +184,8 @@ effect(
 );
 
 // Test case preservation
-effect(
-  "preserves case correctly",
-  Effect.fn(function* () {
+effect("preserves case correctly", () =>
+  Effect.gen(function* () {
     // Test pluralize case preservation
     expect(pluralize("Cat")).toBe("Cats");
     expect(pluralize("CAT")).toBe("CATs"); // The function preserves case but only capitalizes first letter for all caps
@@ -213,9 +207,8 @@ effect(
 );
 
 // Test edge cases
-effect(
-  "handles edge cases correctly",
-  Effect.fn(function* () {
+effect("handles edge cases correctly", () =>
+  Effect.gen(function* () {
     // Empty strings
     expect(pluralize("")).toBe("");
     expect(singularize("")).toBe("");
@@ -243,9 +236,8 @@ effect(
 );
 
 // Test specific word patterns
-effect(
-  "handles specific word patterns correctly",
-  Effect.fn(function* () {
+effect("handles specific word patterns correctly", () =>
+  Effect.gen(function* () {
     // Test 'o' exceptions more thoroughly
     expect(pluralize("photo")).toBe("photos");
     expect(pluralize("piano")).toBe("pianos");
@@ -285,9 +277,8 @@ effect(
 );
 
 // Test round-trip consistency where possible
-effect(
-  "maintains round-trip consistency for regular words",
-  Effect.fn(function* () {
+effect("maintains round-trip consistency for regular words", () =>
+  Effect.gen(function* () {
     const testWords = [
       "cat",
       "dog",
@@ -322,9 +313,8 @@ effect(
 );
 
 // Test round-trip consistency for irregular words
-effect(
-  "maintains round-trip consistency for irregular words",
-  Effect.fn(function* () {
+effect("maintains round-trip consistency for irregular words", () =>
+  Effect.gen(function* () {
     const irregularWords = ["address", "campus", "child", "person"];
 
     for (const word of irregularWords) {
@@ -336,9 +326,8 @@ effect(
 );
 
 // Test words that don't follow standard patterns
-effect(
-  "handles non-standard patterns gracefully",
-  Effect.fn(function* () {
+effect("handles non-standard patterns gracefully", () =>
+  Effect.gen(function* () {
     // Words that might not singularize perfectly due to ambiguity
     expect(singularize("data")).toBe("data"); // No change - could be singular or plural
     expect(singularize("sheep")).toBe("sheep"); // No change - same for singular/plural
@@ -355,9 +344,8 @@ effect(
 );
 
 // Test mkEntityName function
-effect(
-  "mkEntityName converts table names to entity names correctly",
-  Effect.fn(function* () {
+effect("mkEntityName converts table names to entity names correctly", () =>
+  Effect.gen(function* () {
     // Basic snake_case to PascalCase with singularization
     expect(mkEntityName("people")).toBe("Person");
     expect(mkEntityName("phone_numbers")).toBe("PhoneNumber");
@@ -379,9 +367,8 @@ effect(
 );
 
 // Test mkTableName function
-effect(
-  "mkTableName converts entity names to table names correctly",
-  Effect.fn(function* () {
+effect("mkTableName converts entity names to table names correctly", () =>
+  Effect.gen(function* () {
     // Basic PascalCase to snake_case with pluralization
     expect(mkTableName("Person")).toBe("people");
     expect(mkTableName("PhoneNumber")).toBe("phone_numbers");
@@ -403,9 +390,8 @@ effect(
 );
 
 // Test mkZeroTableName function
-effect(
-  "mkZeroTableName converts entity names to Zero schema table names correctly",
-  Effect.fn(function* () {
+effect("mkZeroTableName converts entity names to Zero schema table names correctly", () =>
+  Effect.gen(function* () {
     // Basic PascalCase to camelCase with pluralization
     expect(mkZeroTableName("Person")).toBe("people");
     expect(mkZeroTableName("PhoneNumber")).toBe("phoneNumbers");
@@ -427,9 +413,8 @@ effect(
 );
 
 // Test mkEntityType function
-effect(
-  "mkEntityType converts table names to entity types for IDs correctly",
-  Effect.fn(function* () {
+effect("mkEntityType converts table names to entity types for IDs correctly", () =>
+  Effect.gen(function* () {
     // Basic snake_case to lowercase singular
     expect(mkEntityType("people")).toBe("person");
     expect(mkEntityType("phone_numbers")).toBe("phonenumber");
@@ -451,9 +436,8 @@ effect(
 );
 
 // Test mkEntityType function with entity names (the problematic case)
-effect(
-  "mkEntityType handles entity names passed directly (edge case)",
-  Effect.fn(function* () {
+effect("mkEntityType handles entity names passed directly (edge case)", () =>
+  Effect.gen(function* () {
     // This tests the case where entity names are passed instead of table names
     // This is the bug case: Campus -> campus (should stay campus, not become campu)
     expect(mkEntityType("Campus")).toBe("campus");
@@ -470,9 +454,8 @@ effect(
 );
 
 // Test round-trip consistency between mkEntityName and mkTableName
-effect(
-  "mkEntityName and mkTableName maintain round-trip consistency",
-  Effect.fn(function* () {
+effect("mkEntityName and mkTableName maintain round-trip consistency", () =>
+  Effect.gen(function* () {
     const testEntities = ["Person", "Group", "Address", "PhoneNumber", "EmailAddress", "User", "Item", "File"];
 
     for (const entity of testEntities) {
@@ -484,9 +467,8 @@ effect(
 );
 
 // Test that all transformation utilities work together
-effect(
-  "transformation utilities work together correctly",
-  Effect.fn(function* () {
+effect("transformation utilities work together correctly", () =>
+  Effect.gen(function* () {
     const testCases = [
       { entity: "Person", table: "people", type: "person" },
       { entity: "PhoneNumber", table: "phone_numbers", type: "phonenumber" },
@@ -505,9 +487,8 @@ effect(
 );
 
 // Test mkUrlParamName function
-effect(
-  "mkUrlParamName converts entity names to URL parameter names correctly",
-  Effect.fn(function* () {
+effect("mkUrlParamName converts entity names to URL parameter names correctly", () =>
+  Effect.gen(function* () {
     // Basic entity names to URL parameter names
     expect(mkUrlParamName("Person")).toBe("personId");
     expect(mkUrlParamName("PhoneNumber")).toBe("phoneNumberId");
@@ -538,9 +519,8 @@ effect(
 );
 
 // Test formatLabel function
-effect(
-  "formatLabel should format field names correctly",
-  Effect.fn(function* () {
+effect("formatLabel should format field names correctly", () =>
+  Effect.gen(function* () {
     // Test camelCase
     expect(formatLabel("firstName")).toBe("First Name");
     expect(formatLabel("lastName")).toBe("Last Name");

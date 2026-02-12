@@ -3,9 +3,8 @@ import { effect } from "@beep/testkit";
 import { getPath, setPath } from "@beep/utils/object/path";
 import * as Effect from "effect/Effect";
 
-effect(
-  "getPath safely reads nested values with defaults",
-  Effect.fn(function* () {
+effect("getPath safely reads nested values with defaults", () =>
+  Effect.gen(function* () {
     const payload = { user: { profile: { name: "Ada" } }, items: [{ id: 1 }] };
 
     const name = getPath(payload, "user.profile.name");
@@ -21,9 +20,8 @@ effect(
   })
 );
 
-effect(
-  "setPath builds nested objects and arrays while skipping forbidden keys",
-  Effect.fn(function* () {
+effect("setPath builds nested objects and arrays while skipping forbidden keys", () =>
+  Effect.gen(function* () {
     const target: Record<string, unknown> = {};
 
     const result = setPath(target, "user.profile.name", "Ari");
@@ -42,9 +40,8 @@ effect(
   })
 );
 
-effect(
-  "setPath reuses existing objects instead of overwriting them",
-  Effect.fn(function* () {
+effect("setPath reuses existing objects instead of overwriting them", () =>
+  Effect.gen(function* () {
     const target = { user: { profile: { name: "Ada" } } } as Record<string, unknown>;
 
     setPath(target, "user.profile.title", "Engineer");

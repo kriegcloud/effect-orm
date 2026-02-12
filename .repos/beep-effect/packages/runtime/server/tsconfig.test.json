@@ -3,109 +3,34 @@
   "include": ["test"],
   "references": [
     {
-      "path": "tsconfig.src.json"
+      "path": "../../common/schema/tsconfig.src.json"
     },
     {
-      "path": "../../../packages/common/invariant"
+      "path": "../../common/constants"
     },
     {
-      "path": "../../../tooling/testkit"
+      "path": "../../common/errors"
     },
     {
-      "path": "../../../packages/common/types"
+      "path": "../../shared/domain"
     },
     {
-      "path": "../../../packages/common/identity"
+      "path": "../../shared/env"
     },
     {
-      "path": "../../../packages/common/utils"
+      "path": "../../shared/server"
     },
     {
-      "path": "../../../packages/common/schema"
+      "path": "../../iam/server"
     },
     {
-      "path": "../../../packages/common/constants"
+      "path": "../../iam/domain"
     },
     {
-      "path": "../../../packages/integrations/google-workspace/domain"
+      "path": "../../iam/tables"
     },
     {
-      "path": "../../../packages/ui/core"
-    },
-    {
-      "path": "../../../packages/common/errors"
-    },
-    {
-      "path": "../../../packages/integrations/google-workspace/client"
-    },
-    {
-      "path": "../../../packages/shared/domain"
-    },
-    {
-      "path": "../../../packages/calendar/domain"
-    },
-    {
-      "path": "../../../packages/comms/domain"
-    },
-    {
-      "path": "../../../packages/customization/domain"
-    },
-    {
-      "path": "../../../packages/documents/domain"
-    },
-    {
-      "path": "../../../packages/integrations/google-workspace/server"
-    },
-    {
-      "path": "../../../packages/iam/domain"
-    },
-    {
-      "path": "../../../packages/knowledge/domain"
-    },
-    {
-      "path": "../../../packages/shared/env"
-    },
-    {
-      "path": "../../../packages/shared/server"
-    },
-    {
-      "path": "../../../packages/shared/tables"
-    },
-    {
-      "path": "../../../packages/calendar/tables"
-    },
-    {
-      "path": "../../../packages/comms/tables"
-    },
-    {
-      "path": "../../../packages/customization/tables"
-    },
-    {
-      "path": "../../../packages/documents/tables"
-    },
-    {
-      "path": "../../../packages/iam/tables"
-    },
-    {
-      "path": "../../../packages/knowledge/tables"
-    },
-    {
-      "path": "../../../packages/calendar/server"
-    },
-    {
-      "path": "../../../packages/comms/server"
-    },
-    {
-      "path": "../../../packages/customization/server"
-    },
-    {
-      "path": "../../../packages/documents/server"
-    },
-    {
-      "path": "../../../packages/iam/server"
-    },
-    {
-      "path": "../../../packages/knowledge/server"
+      "path": "../../documents/server"
     }
   ],
   "compilerOptions": {

@@ -1,5 +1,5 @@
 import type { Files } from "@beep/shared-domain/rpc/v1/files";
-import { FolderRepo } from "@beep/shared-server";
+import { FolderRepo } from "@beep/shared-server/repos/Folder.repo";
 import { Effect } from "effect";
 
 type HandlerEffect = (payload: Files.DeleteFolders.Payload) => Effect.Effect<void, never, FolderRepo>;
