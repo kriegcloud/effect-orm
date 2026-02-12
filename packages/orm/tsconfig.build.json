@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "build/esm",
+    "rootDir": "src",
+    "declarationDir": "build/dts",
+    "tsBuildInfoFile": "build/.tsbuildinfo.build"
+  },
+  "include": ["src"]
+}

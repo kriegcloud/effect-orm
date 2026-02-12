@@ -1,0 +1,26 @@
+{
+  "name": "@beep/effect-orm",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "An ORM for @effect/sql Model",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kriegcloud/effect-orm.git",
+    "directory": "packages/orm"
+  },
+  "scripts": {
+    "codegen": "build-utils prepare-v2",
+    "build": "build-utils build",
+    "check": "tsc -b tsconfig.json",
+    "test": "vitest",
+    "coverage": "vitest run --coverage",
+    "lint": "biome check src test",
+    "clean": "rm -rf build dist .tsbuildinfo"
+  }
+}

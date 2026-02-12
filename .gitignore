@@ -1,5 +1,6 @@
 coverage/
 *.tsbuildinfo
+.turbo
 node_modules/
 yarn-error.log
 .ultra.cache.json

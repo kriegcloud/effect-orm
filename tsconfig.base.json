@@ -36,8 +36,8 @@
     "incremental": true,
     "removeComments": false,
     "paths": {
-      "effect-orm": ["./packages/orm/src/*.js"],
-      "effect-orm/test/*": ["./packages/orm/test/*.js"]
+      "@beep/effect-orm": ["./packages/orm/src/*.js"],
+      "@beep/effect-orm/test/*": ["./packages/orm/test/*.js"]
     },
     "plugins": [{ "name": "@effect/language-service" }]
   }
