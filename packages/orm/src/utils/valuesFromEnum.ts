@@ -14,10 +14,11 @@
  * @category Documentation
  * @since 0.1.0
  */
-import { invariant } from "./invariant/index.js";
-import * as A from "effect/Array";
-import * as F from "effect/Function";
-import * as R from "effect/Record";
+
+import * as A from "effect/Array"
+import * as F from "effect/Function"
+import * as R from "effect/Record"
+import { invariant } from "./invariant/index.js"
 
 /**
  * Type for helpers that extract non-empty value arrays from readonly enums.
@@ -31,8 +32,8 @@ import * as R from "effect/Record";
  * @since 0.1.0
  */
 export type ValuesFromEnum = <K extends string, A extends string>(
-  inputEnum: R.ReadonlyRecord<K, A>
-) => A.NonEmptyReadonlyArray<A>;
+  inputEnum: R.ReadonlyRecord<K, A>,
+) => A.NonEmptyReadonlyArray<A>
 
 /**
  * Returns the values of a readonly enum as a non-empty array, asserting the
@@ -47,18 +48,20 @@ export type ValuesFromEnum = <K extends string, A extends string>(
  * @since 0.1.0
  */
 export const valuesFromEnum: ValuesFromEnum = F.flow(
-  <K extends string, A extends string>(inputEnum: R.ReadonlyRecord<K, A>): A.NonEmptyReadonlyArray<A> => {
+  <K extends string, A extends string>(
+    inputEnum: R.ReadonlyRecord<K, A>,
+  ): A.NonEmptyReadonlyArray<A> => {
     invariant(!R.isEmptyReadonlyRecord(inputEnum), "Empty enum", {
       file: "packages/common/utils/src/transformations/valuesFromEnum.ts",
       line: 10,
       args: [inputEnum],
-    });
-    const values = R.values(inputEnum) as readonly (string & A)[];
-    invariant(A.isNonEmptyReadonlyArray(values), "Empty enum", {
+    })
+    const values = R.values(inputEnum)
+    invariant(A.isReadonlyArrayNonEmpty(values), "Empty enum", {
       file: "packages/common/utils/src/transformations/valuesFromEnum.ts",
       line: 13,
       args: [inputEnum],
-    });
-    return values;
-  }
-);
+    })
+    return values
+  },
+)

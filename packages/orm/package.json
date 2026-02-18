@@ -31,11 +31,12 @@
   },
   "scripts": {
     "codegen": "build-utils prepare-v2",
-    "build": "build-utils build",
+    "build": "tsc -b tsconfig.json",
     "check": "tsc -b tsconfig.json",
     "test": "vitest",
     "coverage": "vitest run --coverage",
     "lint": "biome check src test",
+    "lint:fix": "biome check --write src test",
     "clean": "rm -rf build dist .tsbuildinfo"
   }
 }

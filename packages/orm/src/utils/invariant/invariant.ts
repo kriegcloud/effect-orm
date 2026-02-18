@@ -28,31 +28,32 @@
  * @since 0.1.0
  */
 
-import { InvariantViolation } from "./error.js";
-import type { CallMetadata } from "./meta.js";
-import * as A from "effect/Array";
-import * as F from "effect/Function";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as F from "effect/Function"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+import { InvariantViolation } from "./error.js"
+import type { CallMetadata } from "./meta.js"
 
-const PACKAGES_SEGMENT_REGEX = /(?:^|[\\/])(packages[\\/].*)$/u;
-const normalizeSlashes = Str.replace(/\\/g, "/");
+const PACKAGES_SEGMENT_REGEX = /(?:^|[\\/])(packages[\\/].*)$/u
+const normalizeSlashes = Str.replace(/\\/g, "/")
 
 /** Dev flag (narrowed to boolean). Swap to your env detection if needed. */
-const __DEV__: boolean = typeof process !== "undefined" && !!process.env && process.env.NODE_ENV !== "production";
+const __DEV__: boolean =
+  typeof process !== "undefined" &&
+  !!process.env &&
+  process.env.NODE_ENV !== "production"
 
 /** Defensive, cross-platform-ish path trimming. */
 const trimPath = (filename: string): string => {
-  const normalized = normalizeSlashes(filename);
+  const normalized = normalizeSlashes(filename)
   return F.pipe(
-    normalized,
-    Str.match(PACKAGES_SEGMENT_REGEX),
+    O.fromNullishOr(Str.match(PACKAGES_SEGMENT_REGEX)(normalized)),
     O.flatMap((match) =>
       F.pipe(
-        match,
-        A.get(1),
-        O.map((segment) => normalizeSlashes(segment))
-      )
+        A.get(match, 1),
+        O.map((segment) => normalizeSlashes(segment)),
+      ),
     ),
     O.getOrElse(() =>
       F.pipe(
@@ -62,45 +63,57 @@ const trimPath = (filename: string): string => {
         A.match({
           onEmpty: () => normalized,
           onNonEmpty: (segments) => F.pipe(segments, A.join("/")),
-        })
-      )
-    )
-  );
-};
+        }),
+      ),
+    ),
+  )
+}
 
 const safeFormatArg = (x: unknown): string => {
-  if (typeof x === "string") return x;
+  if (typeof x === "string") return x
   try {
-    return JSON.stringify(x);
+    return JSON.stringify(x)
   } catch {
     // Circulars / BigInts / Symbols — give a best-effort label
-    return Object.prototype.toString.call(x);
+    return Object.prototype.toString.call(x)
   }
-};
+}
 
 const formatArgs = (args: readonly unknown[] | undefined): string =>
   F.pipe(
-    O.fromNullable(args),
+    O.fromNullishOr(args),
     O.map((values) => F.pipe(values, A.map(safeFormatArg), A.join(", "))),
-    O.getOrElse(() => "")
-  );
+    O.getOrElse(() => ""),
+  )
 
-type InvariantMessage = string | (() => string);
+type InvariantMessage = string | (() => string)
 
-type InvariantFn = (condition: unknown, message: InvariantMessage, meta: CallMetadata.Type) => asserts condition;
+type InvariantFn = (
+  condition: unknown,
+  message: InvariantMessage,
+  meta: CallMetadata.Type,
+) => asserts condition
 
 /** Augmented function API so we can hang helpers off the callable. */
 type InvariantApi = InvariantFn & {
   /**
    * Exhaustiveness helper. Call in the "impossible" branch.
    */
-  unreachable: (_x: never, message: InvariantMessage, meta: CallMetadata.Type) => never;
+  unreachable: (
+    _x: never,
+    message: InvariantMessage,
+    meta: CallMetadata.Type,
+  ) => never
 
   /**
    * Non-null / non-undefined assertion helper with narrowing.
    */
-  nonNull: <T>(value: T, message: InvariantMessage, meta: CallMetadata.Type) => asserts value is NonNullable<T>;
-};
+  nonNull: <T>(
+    value: T,
+    message: InvariantMessage,
+    meta: CallMetadata.Type,
+  ) => asserts value is NonNullable<T>
+}
 
 /**
  * Asserts that a condition is truthy and throws `InvariantViolation` with metadata when it fails.
@@ -135,36 +148,36 @@ type InvariantApi = InvariantFn & {
 export const invariant: InvariantApi = ((
   condition: unknown,
   message: InvariantMessage,
-  meta: CallMetadata.Type
+  meta: CallMetadata.Type,
 ): asserts condition => {
-  if (condition) return;
+  if (condition) return
 
-  const msg = typeof message === "function" ? message() : message;
+  const msg = typeof message === "function" ? message() : message
 
   // Optional dev-only break for "BUG: ..." messages.
   if (__DEV__ && Str.startsWith("BUG")(msg)) {
     // biome-ignore lint/suspicious/noDebugger: intentional debugger for BUG-tagged invariant violations in development
-    debugger;
+    debugger
   }
 
-  const fileName = trimPath(meta.file);
-  const argsStr = formatArgs(meta.args);
-  const suffix = argsStr ? ` [${argsStr}]` : "";
+  const fileName = trimPath(meta.file)
+  const argsStr = formatArgs(meta.args)
+  const suffix = argsStr ? ` [${argsStr}]` : ""
 
   const error = new InvariantViolation({
     message: `${msg}${suffix} at ${fileName}:${meta.line}`,
     file: fileName,
     line: meta.line,
     args: meta.args,
-  });
+  })
 
   // Hide the invariant frame for cleaner stacks.
   if (Error.captureStackTrace) {
-    Error.captureStackTrace(error, invariant);
+    Error.captureStackTrace(error, invariant)
   }
 
-  throw error;
-}) as InvariantApi;
+  throw error
+}) as InvariantApi
 
 // -- Helpers -----------------------------------------------------------------
 
@@ -193,11 +206,15 @@ export const invariant: InvariantApi = ((
  * @category Invariant/Assertions
  * @since 0.1.0
  */
-invariant.unreachable = (_x: never, message: InvariantMessage, meta: CallMetadata.Type): never => {
-  invariant(false, message, meta);
+invariant.unreachable = (
+  _x: never,
+  message: InvariantMessage,
+  meta: CallMetadata.Type,
+): never => {
+  invariant(false, message, meta)
   // Satisfy `never` for control flow analyzers (unreachable)
-  throw new Error("unreachable");
-};
+  throw new Error("unreachable")
+}
 
 /**
  * Narrows a nullable value to `NonNullable<T>` using the invariant pipeline.
@@ -221,7 +238,7 @@ invariant.unreachable = (_x: never, message: InvariantMessage, meta: CallMetadat
 invariant.nonNull = <T>(
   value: T,
   message: InvariantMessage,
-  meta: CallMetadata.Type
+  meta: CallMetadata.Type,
 ): asserts value is NonNullable<T> => {
-  invariant(value != null, message, meta);
-};
+  invariant(value != null, message, meta)
+}

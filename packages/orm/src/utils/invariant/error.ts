@@ -54,45 +54,45 @@ export class InvariantViolation extends Error {
    *
    * @since 0.1.0
    */
-  readonly file?: string | undefined;
+  readonly file?: string | undefined
   /**
    * Line number (0- or 1-based depending on host runtime) captured at the callsite.
    *
    * @since 0.1.0
    */
-  readonly line?: number | undefined;
+  readonly line?: number | undefined
   /**
    * Serialized arguments that were passed into the invariant call.
    *
    * @since 0.1.0
    */
-  readonly args?: ReadonlyArray<unknown> | undefined;
+  readonly args?: ReadonlyArray<unknown> | undefined
   constructor(args: {
-    readonly message: string;
+    readonly message: string
     /**
      * File where the invariant was defined/called (best-effort trimmed path).
      *
      * @since 0.1.0
      */
-    readonly file?: string | undefined;
+    readonly file?: string | undefined
     /**
      * Line number (0-based or 1-based depending on environment; treat as opaque).
      *
      * @since 0.1.0
      */
-    readonly line?: number | undefined;
+    readonly line?: number | undefined
     /**
      * Best-effort, JSON-serializable view of extra args (may be lossy).
      *
      * @since 0.1.0
      */
-    readonly args?: ReadonlyArray<unknown> | undefined;
+    readonly args?: ReadonlyArray<unknown> | undefined
   }) {
-    super(args.message);
-    this.file = args.file;
-    this.line = args.line;
-    this.args = args.args;
+    super(args.message)
+    this.file = args.file
+    this.line = args.line
+    this.args = args.args
     // NOTE: Restores prototype chain (https://stackoverflow.com/a/48342359).
-    Object.setPrototypeOf(this, new.target.prototype);
+    Object.setPrototypeOf(this, new.target.prototype)
   }
 }

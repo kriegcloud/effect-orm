@@ -15,9 +15,9 @@
  * @category Documentation
  * @since 0.1.0
  */
-import * as A from "effect/Array";
-import * as F from "effect/Function";
-import * as S from "effect/Schema";
+import * as A from "effect/Array"
+import * as F from "effect/Function"
+import * as S from "effect/Schema"
 
 /**
  * Builds a guard that checks whether an unknown value is a schema-conforming
@@ -34,9 +34,9 @@ import * as S from "effect/Schema";
  * @since 0.1.0
  */
 export const isNonEmptyReadonlyArrayOfGuard =
-  <const A, const I, const R>(self: S.Schema<A, I, R>) =>
-  (array: unknown): array is A.NonEmptyReadonlyArray<S.Schema.Type<S.Schema<A, I, R>>> =>
-    S.is(S.NonEmptyArray(self))(array);
+  <S extends S.Top & { readonly DecodingServices: never }>(self: S) =>
+  (array: unknown): array is A.NonEmptyReadonlyArray<S["Type"]> =>
+    S.is(S.NonEmptyArray(self))(array)
 
 /**
  * Slice an array from start (inclusive) to end (exclusive).
@@ -59,18 +59,23 @@ export const isNonEmptyReadonlyArrayOfGuard =
  * @since 0.1.0
  */
 export const slice: {
-  (start: number): <A>(self: ReadonlyArray<A>) => Array<A>;
-  (start: number, end: number): <A>(self: ReadonlyArray<A>) => Array<A>;
-  <A>(self: ReadonlyArray<A>, start: number): Array<A>;
-  <A>(self: ReadonlyArray<A>, start: number, end: number): Array<A>;
+  (start: number): <A>(self: ReadonlyArray<A>) => Array<A>
+  (start: number, end: number): <A>(self: ReadonlyArray<A>) => Array<A>
+  <A>(self: ReadonlyArray<A>, start: number): Array<A>
+  <A>(self: ReadonlyArray<A>, start: number, end: number): Array<A>
 } = F.dual(
   (args: IArguments) => A.isArray(args[0]),
   <A>(self: ReadonlyArray<A>, start: number, end?: number): Array<A> =>
-    end === undefined ? A.drop(self, start) : F.pipe(self, A.drop(start), A.take(end - start))
-);
+    end === undefined
+      ? A.drop(self, start)
+      : F.pipe(self, A.drop(start), A.take(end - start)),
+)
 
 export const spliceRemove =
   (start: number, deleteCount: number) =>
   <A>(arr: ReadonlyArray<A>): Array<A> =>
-    F.pipe(arr, A.take(start), A.appendAll(F.pipe(arr, A.drop(start + deleteCount))));
-
+    F.pipe(
+      arr,
+      A.take(start),
+      A.appendAll(F.pipe(arr, A.drop(start + deleteCount))),
+    )

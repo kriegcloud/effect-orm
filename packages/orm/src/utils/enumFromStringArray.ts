@@ -13,14 +13,15 @@
  * @category Documentation
  * @since 0.1.0
  */
-import { invariant } from "./invariant/index.js";
-import type { StringTypes } from "./types.js";
-import { valuesFromEnum } from "./valuesFromEnum.js";
-import * as A from "effect/Array";
-import * as F from "effect/Function";
-import * as P from "effect/Predicate";
-import type * as R from "effect/Record";
-import { create } from "mutative";
+
+import * as A from "effect/Array"
+import * as F from "effect/Function"
+import * as P from "effect/Predicate"
+import type * as R from "effect/Record"
+import { create } from "mutative"
+import { invariant } from "./invariant/index.js"
+import type { StringTypes } from "./types.js"
+import { valuesFromEnum } from "./valuesFromEnum.js"
 /**
  * Type for helpers that turn literal arrays into `{ key: key }` enums.
  *
@@ -38,8 +39,8 @@ import { create } from "mutative";
 export type EnumOf = <T extends string>(
   ...literals: A.NonEmptyReadonlyArray<StringTypes.NonEmptyString<T>>
 ) => {
-  readonly [K in T]: K;
-};
+  readonly [K in T]: K
+}
 /**
  * Builds a readonly key/value enum from a non-empty list of literal strings
  * while asserting the result is a record.
@@ -55,14 +56,22 @@ export type EnumOf = <T extends string>(
 export const enumOf: EnumOf = <T extends string>(
   ...literals: A.NonEmptyReadonlyArray<StringTypes.NonEmptyString<T>>
 ) => {
-  const enumObj = A.reduce(literals, {} as { readonly [K in T]: K }, (acc, k) => ({ ...acc, [k]: k }));
-  invariant(P.isReadonlyRecord(enumObj), "Expected enum to be a readonly record", {
-    file: "packages/common/utils/src/transformations/enumFromStringArray.ts",
-    line: 18,
-    args: [enumObj],
-  });
-  return enumObj;
-};
+  const enumObj = A.reduce(
+    literals,
+    {} as { readonly [K in T]: K },
+    (acc, k) => ({ ...acc, [k]: k }),
+  )
+  invariant(
+    P.isReadonlyObject(enumObj),
+    "Expected enum to be a readonly record",
+    {
+      file: "packages/common/utils/src/transformations/enumFromStringArray.ts",
+      line: 18,
+      args: [enumObj],
+    },
+  )
+  return enumObj
+}
 
 /**
  * Extracts the non-empty array of values from a readonly enum.
@@ -75,7 +84,9 @@ export const enumOf: EnumOf = <T extends string>(
  * @category Transformations
  * @since 0.1.0
  */
-export type EnumValues = <K extends string, A extends string>(o: R.ReadonlyRecord<K, A>) => A.NonEmptyReadonlyArray<A>;
+export type EnumValues = <K extends string, A extends string>(
+  o: R.ReadonlyRecord<K, A>,
+) => A.NonEmptyReadonlyArray<A>
 
 /**
  * Returns a non-empty array of string enum values, verifying all entries are
@@ -90,23 +101,33 @@ export type EnumValues = <K extends string, A extends string>(o: R.ReadonlyRecor
  * @since 0.1.0
  */
 export const enumValues: EnumValues = F.flow(
-  <K extends string, A extends string>(o: R.ReadonlyRecord<K, A>): A.NonEmptyReadonlyArray<A> => {
-    const values = valuesFromEnum(o);
+  <K extends string, A extends string>(
+    o: R.ReadonlyRecord<K, A>,
+  ): A.NonEmptyReadonlyArray<A> => {
+    const values = valuesFromEnum(o)
 
-    invariant(A.isNonEmptyReadonlyArray(values), "Expected enum to have values", {
-      file: "packages/common/utils/src/transformations/enumFromStringArray.ts",
-      line: 32,
-      args: [values],
-    });
-    invariant(A.every(values, P.isString), "Expected enum values to be strings", {
-      file: "packages/common/utils/src/transformations/enumFromStringArray.ts",
-      line: 33,
-      args: [values],
-    });
+    invariant(
+      A.isReadonlyArrayNonEmpty(values),
+      "Expected enum to have values",
+      {
+        file: "packages/common/utils/src/transformations/enumFromStringArray.ts",
+        line: 32,
+        args: [values],
+      },
+    )
+    invariant(
+      A.every(values, P.isString),
+      "Expected enum values to be strings",
+      {
+        file: "packages/common/utils/src/transformations/enumFromStringArray.ts",
+        line: 33,
+        args: [values],
+      },
+    )
 
-    return values;
-  }
-);
+    return values
+  },
+)
 
 /**
  * Factory that turns a list of strings into a readonly enum object.
@@ -119,7 +140,9 @@ export const enumValues: EnumValues = F.flow(
  * @category Transformations
  * @since 0.1.0
  */
-export type EnumFromStringArray = <T extends A.NonEmptyReadonlyArray<string>>(...values: T) => { [K in T[number]]: K };
+export type EnumFromStringArray = <T extends A.NonEmptyReadonlyArray<string>>(
+  ...values: T
+) => { [K in T[number]]: K }
 /**
  * Builds a readonly object mapping each provided literal to itself, preserving
  * literal inference for downstream usage.
@@ -132,12 +155,16 @@ export type EnumFromStringArray = <T extends A.NonEmptyReadonlyArray<string>>(..
  * @category Transformations
  * @since 0.1.0
  */
-export const enumFromStringArray: EnumFromStringArray = <T extends A.NonEmptyReadonlyArray<string>>(...values: T) =>
+export const enumFromStringArray: EnumFromStringArray = <
+  T extends A.NonEmptyReadonlyArray<string>,
+>(
+  ...values: T
+) =>
   A.reduce(
     values,
     {} as { [K in T[number]]: K },
     (acc, k) =>
       create(acc, (draft: { [K in T[number]]: K }) => {
-        draft[k as keyof typeof draft] = k;
-      }) as { [K in T[number]]: K }
-  );
+        draft[k as keyof typeof draft] = k
+      }) as { [K in T[number]]: K },
+  )

@@ -50,7 +50,7 @@
  * @category exports
  * @since 0.1.0
  */
-export * from "./error.js";
+export * from "./error.js"
 
 /**
  * Re-exports the assertion helpers, ensuring importing from `@beep/invariant`
@@ -72,7 +72,7 @@ export * from "./error.js";
  * @category exports
  * @since 0.1.0
  */
-export * from "./invariant.js";
+export * from "./invariant.js"
 
 /**
  * Re-exports the metadata schema and namespace so callers can import both the
@@ -94,4 +94,4 @@ export * from "./invariant.js";
  * @category exports
  * @since 0.1.0
  */
-export * from "./meta.js";
+export * from "./meta.js"

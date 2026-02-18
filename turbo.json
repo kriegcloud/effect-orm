@@ -11,6 +11,7 @@
     },
     "test": {},
     "lint": {},
+    "lint:fix": {},
     "coverage": {
       "outputs": ["coverage/**"]
     },

@@ -17,7 +17,7 @@
  * @since 0.1.0
  */
 
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
 /**
  * Structured metadata describing where an invariant was triggered.
@@ -39,15 +39,11 @@ import * as S from "effect/Schema";
  * @category Invariant/Metadata
  * @since 0.1.0
  */
-export const CallMetadata: S.Struct<{
-  file: typeof S.NonEmptyString;
-  line: S.refine<number, typeof S.NonNegative>;
-  args: S.Array$<typeof S.Unknown>;
-}> = S.Struct({
+export const CallMetadata = S.Struct({
   file: S.NonEmptyString,
-  line: S.NonNegativeInt,
+  line: S.Int.check(S.isGreaterThanOrEqualTo(0)),
   args: S.Array(S.Unknown),
-});
+})
 
 /**
  * Namespace container that exposes the typed metadata alias associated with
@@ -86,5 +82,5 @@ export declare namespace CallMetadata {
    * @category Invariant/Metadata
    * @since 0.1.0
    */
-  export type Type = S.Schema.Type<typeof CallMetadata>;
+  export type Type = S.Schema.Type<typeof CallMetadata>
 }

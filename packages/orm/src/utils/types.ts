@@ -12,5 +12,7 @@ export declare namespace StringTypes {
    * @category Types/Strings
    * @since 0.1.0
    */
-  export type NonEmptyString<T extends string = string> = T extends "" ? never : T;
+  export type NonEmptyString<T extends string = string> = T extends ""
+    ? never
+    : T
 }

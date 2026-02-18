@@ -1,15 +1,17 @@
 # @beep/effect-orm Design
 
-> Status: **AUTHORITATIVE** -- synthesized from instructions.md with all open questions resolved.
+> Status: **AUTHORITATIVE** -- synthesized from instructions.md with all open questions resolved. Updated for Effect v4 (effect-smol).
 
 ## 1. Overview
 
 `@beep/effect-orm` is a TypeScript library that bridges Effect's domain model layer with Drizzle's query layer. A model defined once produces both a valid Effect Model (with 6 variant schemas) and a dialect-specific Drizzle table, with zero manual duplication.
 
+**Target runtime:** Effect v4 (codename "effect-smol"). Source code lives in `.repos/effect-smol/`. The library extends `Model.Class` from `effect/unstable/schema/Model`, which provides the 6 variant schemas, field helpers (Generated, Sensitive, FieldOption, DateTime*), and is compatible with `effect/unstable/sql/SqlModel`'s repository and data loader patterns.
+
 **What it does:**
 
 - Provides a `ModelFactory` that returns dialect-scoped `Column`, `Model`, and `Relation` helpers constrained to valid types for that dialect.
-- Stores column/relation/index metadata on a parallel static registry alongside the VariantSchema.
+- Extends v4 `Model.Class` with a parallel static metadata registry for column/relation/index metadata.
 - Derives fully type-safe Drizzle tables from Model classes via `toDrizzle()`.
 - Supports PostgreSQL, MySQL, SQLite, and MSSQL dialects.
 
@@ -17,35 +19,45 @@
 
 - Migration generation (remains Drizzle Kit's responsibility).
 - Query building (consumers use Drizzle's query API on the derived tables).
-- Connection management (handled by `@effect/sql-pg` and Drizzle).
-- Runtime validation at query boundaries (handled by `@effect/sql/Model`'s existing machinery).
+- Connection management (handled by `effect/unstable/sql/SqlClient` and Drizzle).
+- Runtime validation at query boundaries (handled by `effect/unstable/sql/SqlModel`'s existing machinery).
+- Re-implementing variant schemas, field helpers, or repository patterns (these are inherited from `Model.Class`).
 
 ---
 
 ## 2. Architecture
 
-### 2.1 Dual Structure (VariantSchema + Metadata Registry)
+### 2.1 Dual Structure (Model.Class Extension + Metadata Registry)
 
-Custom metadata does NOT survive `@effect/experimental/VariantSchema` extraction. `Field.schemas` only holds Schema instances with no slot for arbitrary metadata. Therefore, the library maintains two parallel structures:
+Custom metadata does NOT survive v4 VariantSchema extraction. `Field.schemas` only holds Schema instances with no slot for arbitrary metadata. Therefore, the library maintains two parallel structures:
 
-1. **VariantSchema fields** -- Powers Effect's schema system: select, insert, update, json, jsonCreate, jsonUpdate variants. Encoding, decoding, validation.
+1. **Model.Class (from `effect/unstable/schema/Model`)** -- Powers Effect's schema system: select, insert, update, json, jsonCreate, jsonUpdate variants. Encoding, decoding, validation. This is the upstream v4 `Model.Class` constructor, built on top of `VariantSchema.make()` with 6 variants and `"select"` as the default variant. All of Model's field helpers (`Generated`, `Sensitive`, `FieldOption`, `DateTimeInsert`, `DateTimeUpdate`, `JsonFromString`, `UuidV4Insert`, etc.) are available directly.
 2. **Metadata registry** -- Powers Drizzle table generation: column type, FK constraints, relation data, index hints. Stored as a static `Map<fieldName, FieldMeta>` on the Model class.
 
-Both structures are built from the same `Field => Field` pipe chain. The `Field(schema)` call initializes the VariantSchema field, and subsequent `pg.Column.xxx()`, `pg.Relation()`, `pg.Index.xxx()` calls enrich the metadata registry.
+Both structures are built from the same pipe chain. Model field helpers (e.g., `Model.Generated(UserId)`) initialize the VariantSchema field, and subsequent `pg.Column.xxx()`, `pg.Relation()`, `pg.Index.xxx()` calls enrich the metadata registry.
 
 ### 2.2 Model Class Design
 
-The Model produced by the factory is built using `VariantSchema.make()` directly. It does NOT extend `@effect/sql/Model.Class`.
+The Model produced by the factory wraps and extends v4 `Model.Class` from `effect/unstable/schema/Model`. This is a direct extension, not a reimplementation.
 
-**Rationale:** `@effect/sql/Model.Class` has no extension points for custom metadata, and custom metadata does not survive VariantSchema extraction. Building our own Model class gives us full control over the metadata registry.
+**Rationale:** v4 `Model.Class` is itself built on `VariantSchema.make()` (located at `effect/unstable/schema/VariantSchema`). It provides:
+- 6 variants: `["select", "insert", "update", "json", "jsonCreate", "jsonUpdate"]` with `"select"` as the default variant
+- Field helpers: `Generated`, `GeneratedByApp`, `Sensitive`, `FieldOption`, `JsonFromString`, `UuidV4Insert`
+- DateTime helpers: `DateTimeInsert`, `DateTimeInsertFromDate`, `DateTimeInsertFromNumber`, `DateTimeUpdate`, `DateTimeUpdateFromDate`, `DateTimeUpdateFromNumber`, `DateTimeWithNow`, `DateWithNow`
+- `Overrideable` pattern for auto-generated defaults
+- Full compatibility with `effect/unstable/sql/SqlModel`'s `makeRepository` and `makeDataLoaders`
 
-**Compatibility guarantee:** Our Model produces the same 6 variants as `@effect/sql/Model` and is compatible with `@effect/sql`'s `SqlSchema` and `SqlResolver` patterns. It is "compatible with" not "extends." The full `VariantSchema.Class` constructor signature is preserved, including the optional `annotations` parameter for attaching Schema metadata.
+Our `pg.Model` extends `Model.Class` by intercepting the field definitions to extract column/relation/index metadata into the parallel registry, while passing through all field definitions unchanged to the upstream constructor. The result is a class that IS a `Model.Class` (compatible with all upstream consumers) AND carries additional metadata for Drizzle derivation.
 
-The 6 variants:
+**Compatibility guarantee:** Our Model IS a `Model.Class`. It produces the same 6 variants and satisfies the `Model.Any` constraint required by `SqlModel.makeRepository` and `SqlModel.makeDataLoaders`. No compatibility shim needed.
+
+The full `VariantSchema.Class` constructor signature is preserved, including the optional `annotations` parameter of type `Schema.Annotations.Declaration<Self, readonly [Schema.Struct<...>]>` for attaching Schema metadata.
+
+The 6 variants (provided by upstream `Model.Class`):
 
 | Variant      | Purpose                                                     |
 |--------------|-------------------------------------------------------------|
-| `select`     | Full schema for SELECT queries                              |
+| `select`     | Full schema for SELECT queries (default variant)            |
 | `insert`     | Excludes `Generated` fields                                 |
 | `update`     | All fields                                                  |
 | `json`       | Excludes `Sensitive` fields                                 |
@@ -133,8 +145,7 @@ Custom columns produce the same `ColumnMeta` that built-in columns produce. The 
 A dialect-specific factory produces a dialect-scoped object containing `Column`, `Model`, `Relation`, `Index`, and other helpers. All members are constrained to that dialect's valid types.
 
 ```ts
-import { ModelFactory, Field } from "@beep/effect-orm"
-import { Schema, pipe } from "effect"
+import { ModelFactory } from "@beep/effect-orm"
 
 const pg = ModelFactory.pg({ prefix: "app_" })
 ```
@@ -182,19 +193,39 @@ Column.uuid()
 
 **Model constructor signature:**
 
-The Model constructor is curried as `pg.Model<Self>(identifier)(fields, annotations?)`. The second call accepts an optional `annotations` parameter of type `Schema.Annotations.Schema<Self>`, which attaches Schema metadata to the default variant.
+The Model constructor is curried as `pg.Model<Self>(identifier)(fields, annotations?)`. Under the hood, it wraps v4 `Model.Class<Self>(identifier)(fields, annotations?)`. The second call accepts an optional `annotations` parameter of type `Schema.Annotations.Declaration<Self, readonly [Schema.Struct<...>]>`, which attaches Schema metadata to the default variant.
+
+Model field helpers from `effect/unstable/schema/Model` are used directly in the field definitions. Our `pg.Column.xxx()` pipe steps compose with them:
+
+```ts
+import { Schema, pipe } from "effect"
+import { Model } from "effect/unstable/schema"
+import { ModelFactory } from "@beep/effect-orm"
+
+const pg = ModelFactory.pg({ prefix: "app_" })
+
+export class User extends pg.Model<User>("User")({
+  id: pipe(Model.Generated(UserId), pg.Column.uuid({ primaryKey: true })),
+  name: pipe(Schema.NonEmptyString, pg.Column.text()),
+  email: pipe(Schema.NonEmptyString, pg.Column.varchar({ length: 255 })),
+  passwordHash: pipe(Model.Sensitive(Schema.String), pg.Column.text()),
+  createdAt: pipe(Model.DateTimeInsertFromDate, pg.Column.timestamp()),
+  updatedAt: pipe(Model.DateTimeUpdateFromDate, pg.Column.timestamp()),
+}) {}
+```
+
+With annotations:
 
 ```ts
 export class User extends pg.Model<User>("User")(
   {
-    id: pipe(Field(UserId), pg.Column.uuid({ primaryKey: true })),
-    name: pipe(Field(Schema.NonEmptyString), pg.Column.text()),
-    email: pipe(Field(Schema.NonEmptyString), pg.Column.varchar({ length: 255 })),
+    id: pipe(Model.Generated(UserId), pg.Column.uuid({ primaryKey: true })),
+    name: pipe(Schema.NonEmptyString, pg.Column.text()),
+    email: pipe(Schema.NonEmptyString, pg.Column.varchar({ length: 255 })),
   },
   {
     title: "User",
     description: "A registered user in the system",
-    identifier: "User",
   }
 ) {}
 ```
@@ -202,31 +233,33 @@ export class User extends pg.Model<User>("User")(
 Annotation behavior:
 
 - Annotations apply to the **default variant** (`select`) only. They do not propagate to other variants.
-- Each non-default variant automatically receives derived `identifier` and `title` annotations from the class identifier -- e.g., `"User.insert"`, `"User.update"`, `"User.json"`.
+- Each non-default variant automatically receives derived `id` and `title` annotations from the class identifier -- e.g., `"User.insert"`, `"User.update"`, `"User.json"`. This is done by `VariantSchema.Class` internally via `schema.annotate({ id: "${identifier}.${variant}", title: "${identifier}.${variant}" })`.
 - Annotations are **transparent to the SQL/Drizzle layer**. They are metadata for Schema reflection, validation error messages, JSON Schema generation, and testing (arbitrary generation). The `toDrizzle()` function does not read or consume them.
-- Our Model passes the parameter through to `VariantSchema.Class` without modification.
+- Our Model passes the parameter through to `Model.Class` (which passes it to `VariantSchema.Class`) without modification.
 
 ### 3.2 Field Composition
 
-Fields use Effect-idiomatic pipe composition. `Column`, `Relation`, and `Index` functions are all `Field => Field` transformers:
+Fields use Effect-idiomatic pipe composition. Model field helpers, `Column`, `Relation`, and `Index` functions all compose in a pipe chain:
 
 ```ts
-import { pipe } from "effect"
-import { Field } from "@beep/effect-orm"
+import { Schema, pipe } from "effect"
+import { Model } from "effect/unstable/schema"
 
 const field = pipe(
-  Field(Schema.NonEmptyString.pipe(Schema.brand("UserId"))),
+  Model.Generated(Schema.String.pipe(Schema.brand("UserId"))),
   pg.Column.uuid({ primaryKey: true, default: "uuid_generate_v4()" }),
   pg.Index.unique()
 )
 ```
 
-Each step returns a new immutable Field descriptor. The chain starts from `Field(schema)` which captures the Effect Schema, then enriches the metadata registry through successive `Field => Field` functions.
+Each step returns a new immutable descriptor. The chain starts from a Schema or Model field helper which captures the Effect Schema (and variant configuration), then enriches the metadata registry through successive pipe steps.
 
 Properties:
-- Schema stays pure -- ORM metadata is applied at the Field level, never mixed into Schema definitions.
-- Each pipe step narrows or enriches the Field type.
-- The Field carries both a VariantSchema-compatible field (for Model class inheritance) and a FieldMeta entry (for Drizzle derivation).
+- Schema stays pure -- ORM metadata is applied at the pipe level, never mixed into Schema definitions.
+- Model field helpers (Generated, Sensitive, FieldOption, DateTime*, etc.) define which variants include the field.
+- `pg.Column.xxx()` steps add column type metadata.
+- `pg.Relation()` and `pg.Index.xxx()` steps add relation and index metadata.
+- The descriptor carries both a VariantSchema-compatible field (for Model class inheritance) and a FieldMeta entry (for Drizzle derivation).
 
 ### 3.3 Column Functions
 
@@ -284,18 +317,18 @@ The `transform()` step is optional. It is only needed when the Schema's `Encoded
 
 ```ts
 // Schema.String Encoded = string, pg.Column.text() driver type = string
-pipe(Field(Schema.String), pg.Column.text())
+pipe(Schema.String, pg.Column.text())
 
-// mode: "string" makes driver type = string, matches Schema.DateTimeUtc Encoded = string
-pipe(Field(Schema.DateTimeUtc), pg.Column.timestamp({ mode: "string" }))
+// mode: "string" makes driver type = string, matches Schema.DateTimeUtcFromString Encoded = string
+pipe(Schema.DateTimeUtcFromString, pg.Column.timestamp({ mode: "string" }))
 ```
 
 **Transform needed** (type mismatch):
 
 ```ts
-// timestamp default driver type = Date, but Schema.DateTimeUtc Encoded = string
+// timestamp default driver type = Date, but Schema.DateTimeUtcFromString Encoded = string
 pipe(
-  Field(Schema.DateTimeUtc),
+  Schema.DateTimeUtcFromString,
   pg.Column.timestamp(),
   pg.Column.transform({
     decode: (raw: Date) => raw.toISOString(),
@@ -308,11 +341,11 @@ pipe(
 
 ```ts
 pipe(
-  Field(MyRichSchema),
+  MyRichSchema,
   pg.Column.jsonb(),
   pg.Column.transform({
-    decode: (json: unknown) => Schema.decodeSync(MyRichSchema)(json),
-    encode: (value: typeof MyRichSchema.Type) => Schema.encodeSync(MyRichSchema)(value),
+    decode: (json: unknown) => json,
+    encode: (value: typeof MyRichSchema.Type) => value,
   })
 )
 ```
@@ -328,7 +361,7 @@ A single `pg.Relation()` declaration on a Field emits both:
 
 ```ts
 organizationId: pipe(
-  Field(Schema.NonEmptyString.pipe(Schema.brand("OrganizationId"))),
+  Schema.NonEmptyString.pipe(Schema.brand("OrganizationId")),
   pg.Column.uuid({ default: "uuid_generate_v4()" }),
   pg.Relation(() => Organization.fields.id, {
     onUpdate: "cascade",
@@ -345,17 +378,17 @@ A top-level `deriveRelations(models)` function collects all models, resolves thu
 
 Indexes are declared at two levels:
 
-**Field-level indexes** (single-column) are `Field => Field` pipe steps:
+**Field-level indexes** (single-column) are pipe steps:
 
 ```ts
 pipe(
-  Field(Schema.String),
+  Schema.String,
   pg.Column.text(),
   pg.Index.unique()
 )
 
 pipe(
-  Field(Schema.String),
+  Schema.String,
   pg.Column.text(),
   pg.Index.btree()
 )
@@ -367,9 +400,9 @@ Available field-level index functions: `pg.Index.unique()`, `pg.Index.btree()`, 
 
 ```ts
 export class User extends pg.Model<User>("User")({
-  firstName: pipe(Field(Schema.String), pg.Column.text()),
-  lastName: pipe(Field(Schema.String), pg.Column.text()),
-  email: pipe(Field(Schema.String), pg.Column.text(), pg.Index.unique()),
+  firstName: pipe(Schema.String, pg.Column.text()),
+  lastName: pipe(Schema.String, pg.Column.text()),
+  email: pipe(Schema.String, pg.Column.text(), pg.Index.unique()),
 }, {
   indexes: [
     pg.Index.composite("idx_full_name", ["firstName", "lastName"], { type: "btree" }),
@@ -427,11 +460,14 @@ Custom columns produce the same `ColumnMeta` that built-in columns produce, so `
 Factories compose through `.extend()`, producing a new factory that inherits and overrides parent configuration:
 
 ```ts
+import { Schema, pipe } from "effect"
+import { Model } from "effect/unstable/schema"
+
 const orgPg = pg.extend({
   defaultFields: (parent) => ({
     ...parent,
     organizationId: pipe(
-      Field(Schema.NonEmptyString.pipe(Schema.brand("OrganizationId"))),
+      Schema.NonEmptyString.pipe(Schema.brand("OrganizationId")),
       pg.Column.uuid({ default: "uuid_generate_v4()" }),
       pg.Relation(() => Organization.fields.id, {
         onUpdate: "cascade",
@@ -442,7 +478,7 @@ const orgPg = pg.extend({
 })
 
 export class OrgModel extends orgPg.Model<OrgModel>("OrgModel")({
-  name: pipe(Field(Schema.String), pg.Column.text()),
+  name: pipe(Schema.String, pg.Column.text()),
 }) {}
 ```
 
@@ -458,27 +494,30 @@ Properties:
 **baseFields spread vs .extend():** Both patterns are valid for field reuse:
 
 ```ts
+import { Schema, pipe } from "effect"
+import { Model } from "effect/unstable/schema"
+
 // Option A: Object spread -- ad-hoc reuse, simpler, convention-based
 const baseFields = {
-  createdAt: pipe(Field(Schema.DateTimeUtc), pg.Column.timestamp({ mode: "string" })),
-  updatedAt: pipe(Field(Schema.DateTimeUtc), pg.Column.timestamp({ mode: "string" })),
+  createdAt: pipe(Model.DateTimeInsertFromDate, pg.Column.timestamp()),
+  updatedAt: pipe(Model.DateTimeUpdateFromDate, pg.Column.timestamp()),
 }
 
 export class MyModel extends pg.Model<MyModel>("MyModel")({
   ...baseFields,
-  name: pipe(Field(Schema.String), pg.Column.text()),
+  name: pipe(Schema.String, pg.Column.text()),
 }) {}
 
 // Option B: .extend() -- enforced, inheritable defaults
 const basePg = pg.extend({
   defaultFields: () => ({
-    createdAt: pipe(Field(Schema.DateTimeUtc), pg.Column.timestamp({ mode: "string" })),
-    updatedAt: pipe(Field(Schema.DateTimeUtc), pg.Column.timestamp({ mode: "string" })),
+    createdAt: pipe(Model.DateTimeInsertFromDate, pg.Column.timestamp()),
+    updatedAt: pipe(Model.DateTimeUpdateFromDate, pg.Column.timestamp()),
   })
 })
 
-export class MyModel extends basePg.Model<MyModel>("MyModel")({
-  name: pipe(Field(Schema.String), pg.Column.text()),
+export class MyModel2 extends basePg.Model<MyModel2>("MyModel2")({
+  name: pipe(Schema.String, pg.Column.text()),
 }) {}
 ```
 
@@ -828,9 +867,26 @@ Schema.Type
 
 If `Column.transform` is absent, the driver type must be assignable to `Schema.Encoded`. The type system enforces this at compile time.
 
-### 5.4 Drizzle Type Bridge Mapping
+### 5.4 v4 Schema/Codec Type Bridge
 
-Our `ColumnMeta` maps to Drizzle's `ColumnBaseConfig` as follows:
+In Effect v4, the Schema type hierarchy has two levels:
+
+- `Schema<Type>` -- the base type, carrying only the decoded `Type`.
+- `Codec<Type, Encoded, DecodingServices, EncodingServices>` -- extends `Schema<Type>` with encoding information, service requirements for decoding, and service requirements for encoding.
+
+The `Encoded` type that matters for the Drizzle bridge is accessed via `S["Encoded"]` on any `Codec`. For plain `Schema<T>` (no encoding step), `Encoded = Type`.
+
+Key v4 type-level access patterns used by the bridge:
+
+| Access | v4 API | Purpose |
+|---|---|---|
+| Decoded type | `S["Type"]` | Application-level TS type |
+| Encoded type | `S["Encoded"]` | Wire/DB-level TS type, must align with driver type |
+| Decoding services | `S["DecodingServices"]` | Effect requirements for decode |
+| Encoding services | `S["EncodingServices"]` | Effect requirements for encode |
+| Struct fields | `S["fields"]` | Field-level access on Schema.Struct |
+
+Our `toDrizzle()` type bridge maps:
 
 | ColumnBaseConfig Field | What It Controls | Our Source |
 |---|---|---|
@@ -860,22 +916,26 @@ Custom columns produce the same `ColumnMeta` that built-in columns produce. The 
 
 ### Constraints
 
-1. **Peer dependencies only**: `effect`, `drizzle-orm`, `@effect/sql`, `@effect/experimental` are peer dependencies. The library does not bundle them.
+1. **Peer dependencies only**: `effect` (v4 / effect-smol) and `drizzle-orm` are peer dependencies. The library does not bundle them.
 
-2. **Tree-shakeable**: Dialect-specific code is only imported when that dialect's factory is used.
+2. **Extends Model.Class**: Our Model IS a v4 `Model.Class` (from `effect/unstable/schema/Model`). We inherit its 6 variants, all field helpers (`Generated`, `Sensitive`, `FieldOption`, `DateTimeInsert*`, `DateTimeUpdate*`, `JsonFromString`, `UuidV4Insert`), the `Overrideable` pattern, and full compatibility with `SqlModel.makeRepository` and `SqlModel.makeDataLoaders`. Our scope is the addition of dialect-specific column metadata, indexes, relations, and the Drizzle bridge.
 
-3. **No runtime Schema AST walking for column types**: Column types are explicit via `pg.Column.xxx()`. SchemaAST walking is only used for nullability derivation (a targeted, bounded analysis).
+3. **Tree-shakeable**: Dialect-specific code is only imported when that dialect's factory is used.
 
-4. **Effect coding standards**: Namespace imports, pipe/flow composition, tagged errors, no native Array/String prototype methods.
+4. **No runtime Schema AST walking for column types**: Column types are explicit via `pg.Column.xxx()`. SchemaAST walking is only used for nullability derivation (a targeted, bounded analysis).
 
-5. **Drizzle beta stability**: Targets `drizzle-orm@1.0.0-beta.*`. Minimizes dependence on internal/undocumented Drizzle types, but some are unavoidable (e.g., `BuildColumns`, `$Type`).
+5. **Effect coding standards**: Namespace imports, pipe/flow composition, tagged errors, no native Array/String prototype methods.
+
+6. **Drizzle beta stability**: Targets `drizzle-orm@1.0.0-beta.*`. Minimizes dependence on internal/undocumented Drizzle types, but some are unavoidable (e.g., `BuildColumns`, `$Type`).
 
 ### Non-Goals
 
 1. **Migration generation**: Drizzle Kit's responsibility.
 2. **Query building**: Consumers use Drizzle's query API on derived tables.
-3. **Connection management**: Handled by `@effect/sql-pg` (or dialect equivalent) and Drizzle.
-4. **Runtime validation at query boundaries**: Handled by `@effect/sql/Model`'s existing machinery.
+3. **Connection management**: Handled by `effect/unstable/sql/SqlClient` (or dialect equivalent) and Drizzle.
+4. **Runtime validation at query boundaries**: Handled by `effect/unstable/sql/SqlModel`'s existing machinery.
+5. **Reimplementing variant schemas or field helpers**: These come from upstream `Model.Class`. We do not duplicate or replace them.
+6. **Repository/data loader patterns**: `SqlModel.makeRepository` and `SqlModel.makeDataLoaders` already exist upstream. Our models are compatible with them directly.
 
 ---
 
@@ -883,11 +943,47 @@ Custom columns produce the same `ColumnMeta` that built-in columns produce. The 
 
 ### User Stories
 
-**US-1: Define a Model with Column Metadata.** As a developer, I define an Effect Model class with column-level metadata (type, constraints, defaults) using a pipe-based `Field => Field` composition API, so that the model carries enough static information to derive database schemas.
+**US-1: Define a Model with Column Metadata.** As a developer, I define an Effect Model class with column-level metadata (type, constraints, defaults) using a pipe-based composition API where Model field helpers compose with dialect Column pipe steps, so that the model carries enough static information to derive database schemas.
+
+```ts
+import { Schema, pipe } from "effect"
+import { Model } from "effect/unstable/schema"
+import { ModelFactory } from "@beep/effect-orm"
+
+const pg = ModelFactory.pg({ prefix: "app_" })
+
+export class User extends pg.Model<User>("User")({
+  id: pipe(Model.Generated(UserId), pg.Column.uuid({ primaryKey: true })),
+  name: pipe(Schema.NonEmptyString, pg.Column.text()),
+  email: pipe(Schema.NonEmptyString, pg.Column.varchar({ length: 255 })),
+  passwordHash: pipe(Model.Sensitive(Schema.String), pg.Column.text()),
+  createdAt: pipe(Model.DateTimeInsertFromDate, pg.Column.timestamp()),
+  updatedAt: pipe(Model.DateTimeUpdateFromDate, pg.Column.timestamp()),
+}) {}
+```
 
 **US-2: Derive a Drizzle Table from a Model.** As a developer, I call `toDrizzle(MyModel)` to get a fully typed Drizzle table matching my model's field definitions, so I can use Drizzle's query builder with type safety.
 
+```ts
+import { toDrizzle } from "@beep/effect-orm"
+
+const UserTable = toDrizzle(User)
+// => PgTableWithColumns<{ name: "app_user"; columns: { ... } }>
+```
+
 **US-3: Use Factory Default Fields.** As a developer, I define common fields (e.g., `createdAt`, `updatedAt`, `organizationId`) once in a factory via `.extend()` and have them automatically included in every model created by that factory.
+
+```ts
+import { Schema, pipe } from "effect"
+import { Model } from "effect/unstable/schema"
+
+const basePg = pg.extend({
+  defaultFields: () => ({
+    createdAt: pipe(Model.DateTimeInsertFromDate, pg.Column.timestamp()),
+    updatedAt: pipe(Model.DateTimeUpdateFromDate, pg.Column.timestamp()),
+  })
+})
+```
 
 **US-4: Support Multiple Dialects.** As a developer, I choose a SQL dialect at the factory level and have all derived Drizzle tables use the correct dialect-specific column builders.
 
@@ -895,7 +991,17 @@ Custom columns produce the same `ColumnMeta` that built-in columns produce. The 
 
 **US-6: Transform Column Values.** As a developer, I specify decode/encode transforms on a column so that complex domain types (e.g., rich schemas stored as JSON) are correctly serialized/deserialized at the database boundary.
 
-**US-7: Retain Variant Schema Support.** As a developer, I expect models created through the factory to retain all 6 variant schemas compatible with `@effect/sql/Model`, so I can use insert schemas, JSON schemas, etc. without manual derivation.
+**US-7: Retain Full Model.Class Compatibility.** As a developer, I expect models created through the factory to be full `Model.Class` instances compatible with `SqlModel.makeRepository` and `SqlModel.makeDataLoaders`, with all 6 variant schemas, so I can use insert schemas, JSON schemas, repositories, and data loaders without manual derivation.
+
+```ts
+import { SqlModel } from "effect/unstable/sql"
+
+const repo = SqlModel.makeRepository(User, {
+  tableName: "app_user",
+  spanPrefix: "UserRepo",
+  idColumn: "id"
+})
+```
 
 ### Acceptance Criteria
 
@@ -903,13 +1009,13 @@ Custom columns produce the same `ColumnMeta` that built-in columns produce. The 
 
 2. **Dialect correctness**: Each dialect produces the correct Drizzle column builders (e.g., `pg.uuid()` for PostgreSQL, `sqlite.text()` for SQLite when the logical type is UUID-like).
 
-3. **Variant preservation**: Models produced by the factory support all 6 variant schemas identically to `@effect/sql/Model`.
+3. **Model.Class identity**: Models produced by the factory ARE `Model.Class` instances. They satisfy the `Model.Any` constraint and work with `SqlModel.makeRepository` and `SqlModel.makeDataLoaders`.
 
 4. **Zero duplication**: A model definition in the ORM does not require a separate Drizzle table definition. One source of truth.
 
 5. **Composability**: Factories compose cleanly via `.extend()`. Default fields merge predictably (child overrides parent on name collision).
 
-6. **Pipe ergonomics**: The Field builder API uses pipe composition with `Field => Field` functions, is immutable, and provides autocomplete/type inference at each step.
+6. **Pipe ergonomics**: The field builder API uses pipe composition where Model field helpers and Column/Index/Relation steps compose naturally, is immutable, and provides autocomplete/type inference at each step.
 
 7. **Nullability from schema**: Column nullability is derived from the Effect Schema AST, not from explicit metadata on the column definition.
 
@@ -935,7 +1041,7 @@ packages/
     tsconfig.*.json
 ```
 
-Peer dependencies: `effect`, `drizzle-orm`, `@effect/sql`, `@effect/experimental`.
+Peer dependencies: `effect` (v4 / effect-smol), `drizzle-orm`.
 Dev dependency: `drizzle-orm@1.0.0-beta.9`.
 
 NOTE: Verify this structure before implementation begins -- it may have changed since this document was written.
@@ -960,10 +1066,35 @@ Key differences from effect-orm: single dialect only, options-bag Field API (not
 **Drizzle ORM Source** (beta branch): `.repos/drizzle-orm/`
 Key areas: column builder types per dialect, `BuildColumns` type utility, `$type<T>()` mechanism, table factory functions.
 
-**Effect Source**: `.repos/effect/`
-Key files: `packages/sql/src/Model.ts`, `packages/experimental/src/VariantSchema.ts`.
+**Effect v4 Source**: `.repos/effect-smol/`
+Key files:
+- `packages/effect/src/unstable/schema/Model.ts` -- Model.Class with 6 variants, field helpers (Generated, Sensitive, FieldOption, DateTime*, JsonFromString, UuidV4Insert)
+- `packages/effect/src/unstable/schema/VariantSchema.ts` -- VariantSchema.make() with Class, Field, FieldOnly, FieldExcept, Struct, Union, extract, fieldEvolve
+- `packages/effect/src/unstable/sql/SqlModel.ts` -- makeRepository, makeDataLoaders
+- `packages/effect/src/unstable/sql/SqlClient.ts` -- SqlClient service
+- `packages/effect/src/unstable/sql/SqlSchema.ts` -- SqlSchema helpers
+- `packages/effect/src/Schema.ts` -- Core Schema/Codec types, Struct, Union, Literals, brand, decodeTo, check, annotate, etc.
+- `packages/effect/src/SchemaAST.ts` -- AST types for nullability analysis
 
-### 8.3 Drizzle Beta Findings
+### 8.3 v4 Schema API Changes (from v3)
+
+Key changes relevant to this library:
+
+| v3 API | v4 API | Notes |
+|---|---|---|
+| `Schema<Type, Encoded, Requirements>` | `Schema<Type>` + `Codec<Type, Encoded, RD, RE>` | Schema is base, Codec adds encoding. 4 type params on Codec (decode + encode services split). |
+| `Schema.annotations({...})` | `schema.annotate({...})` | Method-based, not pipe-based |
+| `Schema.compose()` | `Schema.decodeTo()` | Renamed, curried |
+| `Schema.filter(pred)` | `Schema.check(Schema.makeFilter(pred))` | Two-step |
+| `Schema.extend(struct)` | `.mapFields(Struct.assign(...))` or `Schema.fieldsAssign(fields)` | Struct-level field manipulation |
+| `Schema.pick/omit` | `.mapFields(Struct.pick/omit([...]))` | Via mapFields |
+| `Schema.partial` | `.mapFields(Struct.map(Schema.optional))` | Via mapFields |
+| `Schema.Union(A, B)` (variadic) | `Schema.Union([A, B])` (array) | Array arg instead of rest params |
+| `Schema.Tuple(A, B)` (variadic) | `Schema.Tuple([A, B])` (array) | Array arg instead of rest params |
+| `Schema.Literal("a", "b")` (variadic) | `Schema.Literals(["a", "b"])` (array) | Renamed + array arg |
+| `Schema.Annotations.Schema<Self>` | `Schema.Annotations.Declaration<Self, readonly [...]>` | Declaration-based annotation type |
+
+### 8.4 Drizzle Beta Findings
 
 1. **FK constraints and relations are still separate** -- `.references()` for DDL, `defineRelations()` for query builder. This is the gap that effect-orm's unified `pg.Relation()` bridges.
 
@@ -989,15 +1120,25 @@ Key files: `packages/sql/src/Model.ts`, `packages/experimental/src/VariantSchema
 
 | Term | Definition |
 |---|---|
-| **Field** | A composable descriptor for a single model property, built via `pipe` with `Field => Field` functions. Carries an Effect Schema reference and a `FieldMeta` entry. |
+| **Model.Class** | The v4 class constructor from `effect/unstable/schema/Model` that produces a Schema class with 6 variant schemas (select, insert, update, json, jsonCreate, jsonUpdate). Built on VariantSchema.make(). Our ORM extends it. |
+| **VariantSchema** | The v4 module at `effect/unstable/schema/VariantSchema` that provides the `make()` constructor for multi-variant schema systems. Model.Class is built on top of it. |
+| **Schema** | In v4, `Schema<Type>` is the base type carrying the decoded Type. All schemas are at minimum a `Schema<T>`. |
+| **Codec** | In v4, `Codec<Type, Encoded, DecodingServices, EncodingServices>` extends `Schema<Type>` with encoding information and service requirements. Most schemas that involve encoding/decoding are Codecs. |
+| **Declaration annotations** | In v4, schema annotations use `Schema.Annotations.Declaration<Self, TypeParameters>` instead of v3's `Schema.Annotations.Schema<Self>`. The `TypeParameters` tuple captures the schema's type parameters for arbitrary generation and validation. |
+| **Field** | A composable descriptor for a single model property, built via `pipe` with Model field helpers and dialect Column/Index/Relation steps. Carries variant schema configuration and a `FieldMeta` entry. |
 | **FieldMeta** | The metadata record for a single field: column metadata, relation metadata, and index metadata. Stored on the Model's static metadata registry. |
 | **ColumnMeta** | Column-level metadata: type, primaryKey, unique, autoIncrement, default, mode, transform, custom column config. |
 | **RelationMeta** | Relation-level metadata: target thunk, onUpdate, onDelete. Emits both FK constraint and query builder data. |
 | **IndexMeta** | Index-level metadata: type (btree, hash, gin, gist, unique), optional name. |
 | **ModelFactory** | A dialect-specific factory that returns a scoped object (`{ Column, Model, Relation, Index }`) constrained to that dialect's valid types. Created via `ModelFactory.pg()`, `.sqlite()`, etc. |
-| **Variant** | One of the 6 schema projections from `@effect/experimental/VariantSchema`: select, insert, update, json, jsonCreate, jsonUpdate. |
+| **Variant** | One of the 6 schema projections from `Model.Class` / `VariantSchema`: select, insert, update, json, jsonCreate, jsonUpdate. |
 | **toDrizzle** | The derivation function that converts a Model class (with its metadata registry) into a dialect-specific Drizzle table. |
 | **deriveRelations** | A function that collects all models, resolves relation thunks, and generates Drizzle `defineRelations()` config for RQBv2. |
 | **Mode** | A column config option that overrides the default TypeScript driver type for a given SQL column type. |
 | **Column.transform** | An optional `{ decode, encode }` pair that bridges the column driver type to `Schema.Encoded` when they do not match. |
-| **SchemaAST** | The Effect Schema abstract syntax tree, inspected at derivation time to determine column nullability. |
+| **SchemaAST** | The Effect Schema abstract syntax tree (v4: `effect/SchemaAST`), inspected at derivation time to determine column nullability. |
+| **SqlModel** | The v4 module at `effect/unstable/sql/SqlModel` providing `makeRepository` and `makeDataLoaders` for CRUD operations on Model.Class instances. |
+| **Overrideable** | A VariantSchema pattern that wraps a schema with a default value Effect. Used by Model field helpers like `DateTimeInsert` to auto-set values on insert/update while allowing explicit overrides via `Model.Override(value)`. |
+| **Generated** | A Model field helper that marks a field as database-generated. Present in select, update, and json variants. Excluded from insert. |
+| **Sensitive** | A Model field helper that marks a field as sensitive. Present in select, insert, and update variants. Excluded from all json variants. |
+| **FieldOption** | A Model field helper that makes a field optional across all variants. Uses `OptionFromNullOr` for database variants and `optionalOption` for JSON variants. |
