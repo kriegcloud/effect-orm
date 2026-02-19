@@ -23,8 +23,6 @@
   "devDependencies": {
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
-    "@effect/sql": "catalog:",
-    "@effect/experimental": "catalog:",
     "@effect/sql-pg": "catalog:",
     "@types/node": "catalog:",
     "mutative": "catalog:"
