@@ -71,7 +71,7 @@
     "madge": "catalog:",
     "syncpack": "catalog:",
     "tsx": "catalog:",
-    "turbo": "catalog:",
+    "turbo": "^2.8.10",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
